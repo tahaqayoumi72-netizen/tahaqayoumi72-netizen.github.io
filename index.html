@@ -11,8 +11,8 @@
 <meta name="theme-color" content="#1233f0">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%231233f0'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='%23ff5a1f'%3E%E2%9C%B3%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="Persönliche Website eines Webdesigners, über die Kunden ihn für Webdesign-Projekte anfragen können. Ein flüssiger Chrom-Blob bewegt sich beim Scrollen, verformt sich und zerfällt in eine Partikel-Galaxie. Abschnitte für Leistungen, Ablauf und ein Anfrageformular. Kobaltblauer Grund, Chrom, orangerote Akzente, Unbounded-Schrift. Portfolio, Freelancer-Seite, Three.js, WebGL.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* ======= HIER ANPASSEN: deine E-Mail steht unten im Script (EMAIL) ======= */
 :root{color-scheme:dark;--bg:#1233f0;--deep:#0a1fb8;--ink:#fff;--mute:rgba(255,255,255,.74);--ac:#ff5a1f;--line:rgba(255,255,255,.22)}
@@ -178,6 +178,7 @@ input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
 .btn:hover{background:var(--ac);color:#fff;transform:scale(1.04)}
 .btn i{font-style:normal;display:inline-block;transition:transform .3s}
 .btn:hover i{transform:translateX(6px) rotate(-45deg)}
+.note{font-size:13px;color:var(--mute);margin:-6px 0 0}
 .toast{font-size:15px;color:#fff;min-height:1.5em;margin:0}
 [aria-invalid=true]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
 .copy{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:0;margin-left:10px;color:var(--mute)}
@@ -202,6 +203,7 @@ input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
         <input id="gotcha" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
         <button class="btn" type="submit">Anfrage senden <i>→</i></button>
         <p class="toast" id="toast" aria-live="polite"></p>
+        <p class="note">Deine Angaben nutze ich nur, um deine Anfrage zu beantworten. Mehr in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
       </form>
     </div>
   </section>
@@ -210,29 +212,9 @@ input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
 <style>
 footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px max(5vw,16px);border-top:1px solid var(--line);color:var(--mute);font-size:14px;background:var(--deep)}
 </style>
-<style>
-.legal{max-width:1240px;margin:0 auto;padding:64px max(5vw,16px);color:var(--mute);font-size:15px}
-.legal h2{font-size:clamp(24px,3vw,34px);color:#fff;margin:0 0 16px}
-.legal h3{font-size:17px;color:#fff;margin:24px 0 6px}
-.legal p{margin:0 0 10px;max-width:70ch}
-</style>
-<section class="legal" id="impressum" style="position:relative;z-index:1;background:var(--deep)">
-  <h2>Impressum</h2>
-  <p>Angaben gemäß § 5 DDG</p>
-  <!-- HIER ANPASSEN: vollständiger Name und ladungsfähige Anschrift sind Pflicht -->
-  <p>Taha [Nachname]<br>[Straße Hausnummer]<br>64625 Bensheim</p>
-  <p>E-Mail: <a class="em-addr" href="#"></a></p>
-</section>
-<section class="legal" id="datenschutz" style="position:relative;z-index:1;background:var(--deep);padding-top:0">
-  <h2>Datenschutz</h2>
-  <h3>Verantwortlicher</h3><p>Taha, siehe Impressum.</p>
-  <h3>Kontaktformular</h3><p>Wenn du das Kontaktformular abschickst, werden Name, E-Mail-Adresse, Projektart und Nachricht über den Dienst Formspree (Formspree, Inc., USA) an mich weitergeleitet. Formspree verarbeitet die Daten in meinem Auftrag; dabei kann eine Übermittlung in die USA stattfinden. Ich nutze deine Angaben ausschließlich, um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b DSGVO). Mehr dazu in der Datenschutzerklärung von Formspree: formspree.io/legal/privacy-policy.</p>
-  <h3>Externe Inhalte</h3><p>Diese Seite lädt Schriften von Google Fonts und die Bibliothek three.js von cdnjs (Cloudflare). Dabei wird deine IP-Adresse an diese Anbieter übermittelt.</p>
-  <h3>Deine Rechte</h3><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung sowie ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde.</p>
-</section>
-<footer><span>© 2026 Taha · Webdesign aus Bensheim</span><span><a href="#impressum">Impressum</a> · <a href="#datenschutz">Datenschutz</a></span></footer>
+<footer><span>© 2026 Taha · Webdesign aus Bensheim</span><span><a href="impressum.html">Impressum</a> · <a href="datenschutz.html">Datenschutz</a> · <a href="agb.html">AGB</a></span></footer>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/three.min.js"></script>
 <script>
 {
 // ======= HIER DEINE E-MAIL EINTRAGEN =======
