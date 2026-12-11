@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taha – Webdesign</title>
+<meta name="description" content="Taha – Webdesigner aus Bensheim. Moderne Websites mit 3D, Animation und Scroll-Effekten für Selbstständige, Läden und Unternehmen. Jetzt unverbindlich anfragen.">
+<meta property="og:title" content="Taha – Webdesign aus Bensheim">
+<meta property="og:description" content="Websites, die sich bewegen. Landingpages, Business-Websites, 3D & Motion, Redesign.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1233f0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%231233f0'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='%23ff5a1f'%3E%E2%9C%B3%3C/text%3E%3C/svg%3E">
+<meta name="claude:search" content="Persönliche Website eines Webdesigners, über die Kunden ihn für Webdesign-Projekte anfragen können. Ein flüssiger Chrom-Blob bewegt sich beim Scrollen, verformt sich und zerfällt in eine Partikel-Galaxie. Abschnitte für Leistungen, Ablauf und ein Anfrageformular. Kobaltblauer Grund, Chrom, orangerote Akzente, Unbounded-Schrift. Portfolio, Freelancer-Seite, Three.js, WebGL.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ======= HIER ANPASSEN: deine E-Mail steht unten im Script (EMAIL) ======= */
+:root{color-scheme:dark;--bg:#1233f0;--deep:#0a1fb8;--ink:#fff;--mute:rgba(255,255,255,.74);--ac:#ff5a1f;--line:rgba(255,255,255,.22)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+#stage{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+main,nav,footer{position:relative;z-index:1}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;font-weight:800;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.02em}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);min-height:100vh;display:flex;align-items:center}
+.wrap{width:100%;max-width:1240px;margin:0 auto}
+.rv{opacity:0;transform:translateY(50px);transition:opacity 1s,transform 1s cubic-bezier(.2,.9,.2,1)}
+.rv.in{opacity:1;transform:none}
+:focus-visible{outline:3px solid var(--ac);outline-offset:4px}
+@keyframes up{to{transform:none}}@keyframes fade{to{opacity:1}}@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wheel{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.rv,.hero p,.hint{opacity:1;transform:none}.hero h1 .ch{transform:none}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<style>
+#bar{position:fixed;left:0;top:0;height:3px;width:100%;background:var(--ac);transform-origin:0 50%;transform:scaleX(0);z-index:6}
+#cur{position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;border:2px solid #fff;border-radius:50%;pointer-events:none;z-index:7;mix-blend-mode:difference;transition:width .25s,height .25s,margin .25s,background .25s;display:none}
+#cur.big{width:80px;height:80px;margin:-40px 0 0 -40px;background:#fff}
+@media(hover:hover) and (pointer:fine){#cur{display:block}}
+nav{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px max(5vw,16px);mix-blend-mode:difference;z-index:5}
+.logo{font:800 20px Unbounded,sans-serif;text-decoration:none}
+.logo span{display:inline-block;width:.8em;height:.8em;margin-left:2px;vertical-align:-.05em;color:var(--ac);animation:spin 6s linear infinite}
+.star{display:block;width:100%;height:100%}
+nav ul{display:flex;gap:clamp(12px,3vw,32px);list-style:none;margin:0;padding:0;font-weight:500}
+nav ul a{text-decoration:none;padding:12px 0}
+nav ul li:last-child a{padding:10px 18px;border:2px solid #fff;border-radius:99px}
+@media(max-width:600px){nav ul li:not(:last-child){display:none}}
+@media(hover:none){
+  .card,.steps li,form{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .card{background:rgba(10,31,184,.7)}.steps li{background:rgba(10,31,184,.8)}form{background:rgba(10,31,184,.75)}
+}
+</style>
+<div id="bar"></div><div id="cur"></div>
+<nav>
+  <a class="logo" href="#top">taha<span><svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></span></a>
+  <ul><li><a href="#leistungen">Leistungen</a></li><li><a href="#ablauf">Ablauf</a></li><li><a href="#kontakt">Anfragen</a></li></ul>
+</nav>
+
+<main id="top">
+<style>
+.hero{align-items:flex-end;padding-bottom:12vh}
+.hero h1{font-size:clamp(46px,11vw,168px)}
+.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.06em}
+.hero h1 .ch{display:inline-block;transform:translateY(110%) rotate(8deg);animation:up 1s cubic-bezier(.2,.9,.2,1) forwards}
+.hero h1 em{font-style:normal;color:var(--ac)}
+.hero .row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:28px}
+.hero p{max-width:36ch;font-size:17px;color:var(--mute);margin:0;opacity:0;animation:fade 1s 1.1s forwards}
+.hero p b{color:#fff;font-weight:500}
+.hint{display:flex;align-items:center;gap:12px;font-weight:500;opacity:0;animation:fade 1s 1.4s forwards}
+.mouse{width:24px;height:38px;border:2px solid #fff;border-radius:14px;position:relative}
+.mouse::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:#fff;animation:wheel 1.6s infinite}
+</style>
+  <section class="band hero">
+    <div class="wrap">
+      <h1 aria-label="Websites, die sich bewegen.">
+        <span class="ln" data-split>Websites,</span>
+        <span class="ln" data-split>die sich</span>
+        <span class="ln" data-split data-em>bewegen.</span>
+      </h1>
+      <div class="row">
+        <p><b>Ich bin Taha, Webdesigner aus Bensheim.</b> Ich baue Websites mit 3D, Animation und Scroll-Effekten, die Besucher nicht so schnell vergessen. Diese Seite hier ist meine Visitenkarte.</p>
+        <div class="hint"><div class="mouse"></div>Scrollen</div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.svc .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.svc h2{font-size:clamp(32px,5vw,64px);margin-bottom:18px}
+.svc .lead{color:var(--mute);max-width:40ch;font-size:17px}
+.cards{display:grid;gap:16px;perspective:900px}
+.card{padding:26px 28px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform-style:preserve-3d;transition:opacity 1s,transform .25s ease-out,background .3s}
+.card:hover{background:rgba(255,255,255,.14)}
+.card h3{font-size:22px;margin-bottom:8px;transform:translateZ(40px)}
+.card p{margin:0;color:var(--mute);transform:translateZ(24px)}
+.card .tag{display:inline-block;margin-bottom:14px;font-size:13px;font-weight:500;padding:4px 12px;border-radius:99px;background:var(--ac);transform:translateZ(50px)}
+@media(max-width:800px){.svc .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <section class="band svc" id="leistungen">
+    <div class="wrap">
+      <div class="rv">
+        <h2>Was ich für dich baue.</h2>
+        <p class="lead">Der Chrom-Blob auf dieser Seite ist kein Video. Er wird live im Browser berechnet und folgt deiner Maus. So etwas kann auch deine Website haben – oder einfach eine saubere, schnelle Seite, die gut aussieht.</p>
+      </div>
+      <div class="cards">
+        <article class="card rv"><span class="tag">Landingpage</span><h3>Eine Seite, die verkauft</h3><p>Für dein Produkt, Event oder Angebot: klar aufgebaut, schnell geladen, mit einem Knopf, auf den man drücken will.</p></article>
+        <article class="card rv"><span class="tag">Business</span><h3>Website für dein Unternehmen</h3><p>Mehrere Seiten, Kontaktformular, perfekt auf dem Handy. Für Läden, Restaurants, Handwerk und Selbstständige.</p></article>
+        <article class="card rv"><span class="tag">3D & Motion</span><h3>Der Wow-Effekt</h3><p>3D-Objekte, Scroll-Animationen und Shader wie auf dieser Seite, damit deine Marke auffällt.</p></article>
+        <article class="card rv"><span class="tag">Redesign</span><h3>Alte Seite, neues Leben</h3><p>Du hast schon eine Website, die in die Jahre gekommen ist? Ich mache sie modern, ohne dass du von vorn anfangen musst.</p></article>
+      </div>
+    </div>
+  </section>
+
+<style>
+.mq{min-height:auto;padding-block:16vh;overflow:hidden;display:block;contain:paint}
+.track{display:flex;white-space:nowrap;transform:translate3d(0,0,0);backface-visibility:hidden}
+.track span{flex:none;font:800 clamp(56px,12vw,180px)/1 Unbounded,sans-serif;padding-right:.4em;letter-spacing:-.03em}
+.track .mqs{display:inline-block;width:.6em;height:.6em;vertical-align:.08em;color:var(--ac)}
+.track span:nth-child(even){color:transparent;-webkit-text-stroke:2px #fff}
+.track.b span:nth-child(odd){color:var(--ac)}
+</style>
+  <section class="band mq" aria-label="Design, Code, Motion">
+    <div class="track a" id="mqa"></div>
+    <div class="track b" id="mqb"></div>
+  </section>
+
+<style>
+.say .wrap{max-width:1000px}
+.say p{font:600 clamp(28px,4.4vw,56px)/1.15 Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
+.say .w{opacity:.16;transition:opacity .25s}
+.say .w.on{opacity:1}
+.say .w.hot{color:var(--ac)}
+</style>
+  <section class="band say" id="say">
+    <div class="wrap"><p id="sayp">Deine Website ist oft der erste Eindruck. Sie soll nicht nur gut aussehen. Sie soll sich anfühlen wie deine Marke, auf jedem Handy schnell laden und Besucher dazu bringen, sich bei dir zu melden.</p></div>
+  </section>
+
+<style>
+.flow{flex-direction:column;justify-content:center}
+.flow h2{font-size:clamp(40px,8vw,120px);text-align:center}
+.flow .sub{color:var(--mute);max-width:44ch;margin:20px auto 0;font-size:17px;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:48px;list-style:none;padding:0}
+.steps li{padding:24px;border-radius:22px;background:rgba(10,31,184,.55);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.steps b{display:block;font:800 clamp(30px,4vw,44px)/1 Unbounded,sans-serif;color:var(--ac);margin-bottom:14px}
+.steps h3{font-size:19px;margin-bottom:8px}
+.steps p{margin:0;color:var(--mute);font-size:15px}
+</style>
+  <section class="band flow" id="ablauf">
+    <div class="wrap rv">
+      <h2>So läuft's ab.</h2>
+      <p class="sub">Kein Agentur-Chaos. Du hast einen festen Ansprechpartner von der ersten Nachricht bis zum Launch.</p>
+      <ol class="steps">
+        <li><b>1</b><h3>Kennenlernen</h3><p>Du schreibst mir, was du brauchst. Wir klären Ziel, Umfang, Zeitplan und Budget.</p></li>
+        <li><b>2</b><h3>Entwurf</h3><p>Ich zeige dir ein Design. Du sagst, was dir gefällt und was anders soll.</p></li>
+        <li><b>3</b><h3>Umsetzung</h3><p>Ich baue die Seite, schnell, mobil und sauber programmiert.</p></li>
+        <li><b>4</b><h3>Launch</h3><p>Die Seite geht online. Auf Wunsch kümmere ich mich auch danach um Updates.</p></li>
+      </ol>
+    </div>
+  </section>
+
+<style>
+.cta .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.cta h2{font-size:clamp(40px,7vw,100px)}
+.cta .lead{color:var(--mute);font-size:17px;max-width:38ch;margin:20px 0 0}
+.mail{display:inline-block;margin-top:18px;font-weight:500;font-size:17px;text-decoration:underline;text-underline-offset:4px}
+form{display:grid;gap:14px;padding:clamp(20px,3vw,32px);border-radius:26px;background:rgba(255,255,255,.1);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+label{display:grid;gap:6px;font-size:14px;font-weight:500}
+input,select,textarea{font:16px Inter,sans-serif;color:#fff;background:rgba(10,31,184,.6);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:48px;width:100%}
+select option{color:#000}
+textarea{min-height:120px;resize:vertical}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.5)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:60px;padding:0 30px;border-radius:99px;background:#fff;color:var(--bg);font:600 17px Unbounded,sans-serif;border:0;cursor:pointer;transition:transform .3s cubic-bezier(.2,.9,.2,1),background .3s,color .3s}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn:hover{background:var(--ac);color:#fff;transform:scale(1.04)}
+.btn i{font-style:normal;display:inline-block;transition:transform .3s}
+.btn:hover i{transform:translateX(6px) rotate(-45deg)}
+.toast{font-size:15px;color:#fff;min-height:1.5em;margin:0}
+[aria-invalid=true]{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.copy{background:none;border:0;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer;padding:0;margin-left:10px;color:var(--mute)}
+@media(max-width:860px){.cta .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+  <section class="band cta" id="kontakt">
+    <div class="wrap">
+      <div class="rv">
+        <h2>Lass uns deine Seite bauen.</h2>
+        <p class="lead">Erzähl mir kurz von deinem Projekt. Ich melde mich innerhalb von zwei Tagen mit einer ehrlichen Einschätzung und einem Angebot.</p>
+        <a class="mail" id="mail" href="#">E-Mail</a><button type="button" class="copy" id="copy">kopieren</button>
+      </div>
+      <form id="form" class="rv" action="https://formspree.io/f/xqpbpdel" method="POST" novalidate>
+        <label>Name<input id="fn" name="name" autocomplete="name" placeholder="Dein Name" required></label>
+        <label>E-Mail<input id="fe" name="email" type="email" autocomplete="email" placeholder="du@beispiel.de" required></label>
+        <label>Was brauchst du?
+          <select id="ft" name="typ">
+            <option>Landingpage</option><option>Business-Website</option><option>3D & Motion</option><option>Redesign</option><option>Weiß ich noch nicht</option>
+          </select>
+        </label>
+        <label>Nachricht<textarea id="fm" name="nachricht" placeholder="Worum geht's, bis wann, ungefähres Budget?"></textarea></label>
+        <input id="gotcha" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+        <button class="btn" type="submit">Anfrage senden <i>→</i></button>
+        <p class="toast" id="toast" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<style>
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:28px max(5vw,16px);border-top:1px solid var(--line);color:var(--mute);font-size:14px;background:var(--deep)}
+</style>
+<style>
+.legal{max-width:1240px;margin:0 auto;padding:64px max(5vw,16px);color:var(--mute);font-size:15px}
+.legal h2{font-size:clamp(24px,3vw,34px);color:#fff;margin:0 0 16px}
+.legal h3{font-size:17px;color:#fff;margin:24px 0 6px}
+.legal p{margin:0 0 10px;max-width:70ch}
+</style>
+<section class="legal" id="impressum" style="position:relative;z-index:1;background:var(--deep)">
+  <h2>Impressum</h2>
+  <p>Angaben gemäß § 5 DDG</p>
+  <!-- HIER ANPASSEN: vollständiger Name und ladungsfähige Anschrift sind Pflicht -->
+  <p>Taha [Nachname]<br>[Straße Hausnummer]<br>64625 Bensheim</p>
+  <p>E-Mail: <a class="em-addr" href="#"></a></p>
+</section>
+<section class="legal" id="datenschutz" style="position:relative;z-index:1;background:var(--deep);padding-top:0">
+  <h2>Datenschutz</h2>
+  <h3>Verantwortlicher</h3><p>Taha, siehe Impressum.</p>
+  <h3>Kontaktformular</h3><p>Wenn du das Kontaktformular abschickst, werden Name, E-Mail-Adresse, Projektart und Nachricht über den Dienst Formspree (Formspree, Inc., USA) an mich weitergeleitet. Formspree verarbeitet die Daten in meinem Auftrag; dabei kann eine Übermittlung in die USA stattfinden. Ich nutze deine Angaben ausschließlich, um deine Anfrage zu beantworten (Art. 6 Abs. 1 lit. b DSGVO). Mehr dazu in der Datenschutzerklärung von Formspree: formspree.io/legal/privacy-policy.</p>
+  <h3>Externe Inhalte</h3><p>Diese Seite lädt Schriften von Google Fonts und die Bibliothek three.js von cdnjs (Cloudflare). Dabei wird deine IP-Adresse an diese Anbieter übermittelt.</p>
+  <h3>Deine Rechte</h3><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung sowie ein Beschwerderecht bei einer Datenschutz-Aufsichtsbehörde.</p>
+</section>
+<footer><span>© 2026 Taha · Webdesign aus Bensheim</span><span><a href="#impressum">Impressum</a> · <a href="#datenschutz">Datenschutz</a></span></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+// ======= HIER DEINE E-MAIL EINTRAGEN =======
+const EMAIL = 'tahaqayoumi72@gmail.com';
+// ======= HIER DEINE FORMSPREE-ID EINTRAGEN (z. B. 'xyzabcde' aus https://formspree.io/f/xyzabcde) =======
+// Solange hier nichts steht, öffnet das Formular wie bisher das Mailprogramm.
+const FORMSPREE_ID = 'xqpbpdel';
+
+const touch = matchMedia('(hover: none)').matches;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+let burst = 0;
+
+// contact link
+$('#copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(EMAIL); $('#copy').textContent = 'kopiert ✓'; }
+  catch (e) { $('#copy').textContent = EMAIL; }
+  setTimeout(() => $('#copy').textContent = 'kopieren', 2000);
+});
+const mailEl = $('#mail');
+mailEl.textContent = EMAIL; mailEl.href = 'mailto:' + EMAIL;
+document.querySelectorAll('.em-addr').forEach(a => { a.textContent = EMAIL; a.href = 'mailto:' + EMAIL; });
+
+// hero letters
+let d = 0;
+document.querySelectorAll('[data-split]').forEach(el => {
+  const em = el.hasAttribute('data-em');
+  el.innerHTML = [...el.textContent].map(c => `<span class="ch" style="animation-delay:${(d++*0.035+.15).toFixed(3)}s">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+  if (em) el.innerHTML = '<em>' + el.innerHTML + '</em>';
+});
+
+// marquee
+const words = ['Design', 'Code', 'Motion', 'Wow'];
+const fill = (el, list) => el.innerHTML = Array(4).fill(list.map(w => `<span>${w} <svg class="star mqs" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9 4.9 19.1" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg></span>`).join('')).join('');
+fill($('#mqa'), words); fill($('#mqb'), [...words].reverse());
+
+// statement
+const sp = $('#sayp'), hot = ['Eindruck.', 'anfühlen', 'schnell', 'melde', 'melden.'];
+sp.innerHTML = sp.textContent.split(' ').map(w => `<span class="w${hot.includes(w) ? ' hot' : ''}">${w}</span>`).join(' ');
+const ws = [...sp.querySelectorAll('.w')];
+
+// reveal
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (i % 3) * .12 + 's'; io.observe(el); });
+
+// tilt
+document.querySelectorAll('.card').forEach(c => {
+  c.addEventListener('pointermove', e => {
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    c.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 18}deg) scale(1.03)`;
+  });
+  c.addEventListener('pointerleave', () => c.style.transform = '');
+});
+
+// cursor
+const cur = $('#cur');
+addEventListener('pointermove', e => { cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`; });
+document.querySelectorAll('a,button,.card,input,select,textarea').forEach(el => {
+  el.addEventListener('pointerenter', () => cur.classList.add('big'));
+  el.addEventListener('pointerleave', () => cur.classList.remove('big'));
+});
+
+// form -> Formspree (fallback: mail app)
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const n = $('#fn').value.trim(), m = $('#fe').value.trim(), t = $('#ft').value, msg = $('#fm').value.trim(), toast = $('#toast');
+  const badN = !n, badM = !/^\S+@\S+\.\S+$/.test(m);
+  $('#fn').setAttribute('aria-invalid', badN); $('#fe').setAttribute('aria-invalid', badM);
+  if (badN || badM) { toast.textContent = 'Bitte gib deinen Namen und eine gültige E-Mail an.'; (badN ? $('#fn') : $('#fe')).focus(); return; }
+  const body = `Name: ${n}\nE-Mail: ${m}\nProjekt: ${t}\n\n${msg}`;
+  const viaMail = () => {
+    location.href = `mailto:${EMAIL}?subject=${encodeURIComponent('Webdesign-Anfrage: ' + t)}&body=${encodeURIComponent(body)}`;
+    toast.textContent = `Dein Mailprogramm sollte sich jetzt öffnen. Falls nicht, schreib direkt an ${EMAIL}.`;
+  };
+  if (!FORMSPREE_ID) { viaMail(); burst = 1; return; }
+  if ($('#gotcha').value) return; // spam bot
+  const btn = $('#form .btn'), label = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Wird gesendet …'; toast.textContent = '';
+  try {
+    const res = await fetch('https://formspree.io/f/' + FORMSPREE_ID, {
+      method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: n, email: m, projekt: t, nachricht: msg, _subject: 'Webdesign-Anfrage: ' + t })
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const msgs = (data.errors || []).map(x => x.message).filter(Boolean);
+      toast.textContent = msgs.length ? msgs.join(' ') : `Das Senden hat nicht geklappt. Schreib mir bitte direkt an ${EMAIL}.`;
+      return;
+    }
+    $('#form').reset();
+    toast.textContent = `Danke, ${n}! Deine Anfrage ist angekommen. Ich melde mich innerhalb von zwei Tagen.`;
+    burst = 1;
+  } catch (err) {
+    toast.textContent = `Das Senden hat nicht geklappt. Schreib mir bitte direkt an ${EMAIL}.`;
+  } finally { btn.disabled = false; btn.innerHTML = label; }
+});
+
+// ---------- THREE ----------
+const canvas = $('#stage');
+let renderer = null;
+try { if (window.THREE) renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); } catch (e) { renderer = null; }
+
+if (renderer) {
+  const mobile = innerWidth < 700;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(40, 1, .1, 100);
+  cam.position.set(0, 0, 7);
+
+  const NOISE = `
+vec3 m289(vec3 x){return x-floor(x*(1./289.))*289.;}
+vec4 m289(vec4 x){return x-floor(x*(1./289.))*289.;}
+vec4 perm(vec4 x){return m289(((x*34.)+1.)*x);}
+vec4 tis(vec4 r){return 1.79284291400159-.85373472095314*r;}
+float snoise(vec3 v){
+ const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);
+ vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
+ vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);
+ vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;i=m289(i);
+ vec4 p=perm(perm(perm(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
+ float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);
+ vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);
+ vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));
+ vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+ vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
+ vec4 nm=tis(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=nm.x;p1*=nm.y;p2*=nm.z;p3*=nm.w;
+ vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;
+ return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}`;
+
+  const bu = { uT: { value: 0 }, uA: { value: .25 }, uF: { value: 1.3 }, uBg: { value: new THREE.Color('#1233f0') }, uAc: { value: new THREE.Color('#ff5a1f') } };
+  const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(1, mobile ? 40 : 64), new THREE.ShaderMaterial({
+    uniforms: bu,
+    vertexShader: NOISE + `
+uniform float uT,uA,uF;varying vec3 vW,vN;varying float vD;
+float dsp(vec3 p){return snoise(p*uF+uT*.35)*uA+snoise(p*uF*2.4-uT*.25)*uA*.3;}
+vec3 dp(vec3 n){n=normalize(n);return n*(1.2+dsp(n));}
+void main(){
+ vec3 n=normalize(position);
+ vec3 t=normalize(cross(n,abs(n.y)>.99?vec3(1.,0.,0.):vec3(0.,1.,0.)));vec3 b=cross(n,t);
+ vec3 p0=dp(n),p1=dp(n+t*.01),p2=dp(n+b*.01);
+ vD=dsp(n);vN=normalize(mat3(modelMatrix)*normalize(cross(p1-p0,p2-p0)));
+ vec4 w=modelMatrix*vec4(p0,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader: `
+uniform float uT;uniform vec3 uBg,uAc;varying vec3 vW,vN;varying float vD;
+void main(){
+ vec3 N=normalize(vN),V=normalize(cameraPosition-vW);
+ float f=pow(1.-max(dot(N,V),0.),2.);vec3 R=reflect(-V,N);
+ vec3 env=mix(uBg*.25,vec3(1.),smoothstep(-.35,.85,R.y));
+ env+=uAc*smoothstep(.45,1.,R.x)*1.1;env+=vec3(.5,.9,1.)*smoothstep(.5,1.,-R.x)*.35;
+ vec3 ir=.5+.5*cos(6.2831*(vec3(0.,.33,.67)+f*1.3+vD*1.6+uT*.05));
+ vec3 c=mix(env,ir,.22+f*.45);
+ c+=pow(max(dot(R,normalize(vec3(-.4,.8,.6))),0.),50.)*1.2;
+ gl_FragColor=vec4(c,1.);}`
+  }));
+  scene.add(blob);
+
+  const rings = [1.9, 2.3].map((r, i) => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(r, .012 + i * .006, 8, 160), new THREE.MeshBasicMaterial({ color: i ? 0xffffff : 0xff5a1f, transparent: true, opacity: 0 }));
+    m.rotation.x = 1.2 + i * .3; scene.add(m); return m;
+  });
+
+  const N = mobile ? 4000 : 9000;
+  const pos = new Float32Array(N * 3), gal = new Float32Array(N * 3), rnd = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * 6.2832, s = Math.sqrt(1 - u * u), r = 1.5 + Math.random() * .15;
+    pos.set([s * Math.cos(th) * r, u * r, s * Math.sin(th) * r], i * 3);
+    const gr = Math.pow(Math.random(), .7) * 3.4 + .15, arm = (i % 3) * 2.0944, a = arm + gr * 1.5 + (Math.random() - .5) * .5 / (gr * .4 + .3);
+    gal.set([Math.cos(a) * gr, (Math.random() - .5) * .3 * (1.2 - gr / 3.6), Math.sin(a) * gr], i * 3);
+    rnd[i] = Math.random();
+  }
+  const pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  pg.setAttribute('aG', new THREE.BufferAttribute(gal, 3));
+  pg.setAttribute('aR', new THREE.BufferAttribute(rnd, 1));
+  const pu = { uT: { value: 0 }, uM: { value: 0 }, uS: { value: 0 }, uA: { value: 0 }, uB: { value: 0 }, uPx: { value: renderer.getPixelRatio() * 2.2 } };
+  const pts = new THREE.Points(pg, new THREE.ShaderMaterial({
+    uniforms: pu, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+uniform float uT,uM,uS,uPx,uB;attribute vec3 aG;attribute float aR;varying float vR;
+void main(){
+ float m=smoothstep(0.,1.,uM);
+ vec3 p=mix(position*uS,aG,m);
+ p+=normalize(position)*(sin(m*3.1416)*1.8+uB*2.5)*aR;
+ float a=uT*(.12+.35*m/(length(p.xz)+.6));
+ p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
+ vR=aR;vec4 mv=modelViewMatrix*vec4(p,1.);
+ gl_PointSize=uPx*(.7+aR*1.6)*(5./-mv.z);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `
+uniform float uA;varying float vR;
+void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;
+ vec3 c=vR>.82?vec3(1.,.42,.18):vec3(1.,1.,1.);
+ gl_FragColor=vec4(c,(1.-d*2.)*uA*.85);}`
+  }));
+  scene.add(pts);
+
+  // scroll keyframes: p, x, y, scale, wobble, morph, particle size, particle alpha, rings
+  const K = [
+    [0, 0, .35, 1, .22, 0, 0, 0, 0],
+    [.18, 1.5, 0, .72, .32, 0, 0, 0, 1],
+    [.38, -1.5, 0, .8, .75, 0, 0, 0, .3],
+    [.52, 0, 0, .6, 1.1, 0, .6, .5, 0],
+    [.62, 0, 0, 0, 1.2, 0, 1, 1, 0],
+    [.8, 0, 0, 0, .3, 1, 1, .7, 0],
+    [1, -1.4, -.1, .5, .35, 1, 1, .4, .8]
+  ];
+  const sm = t => t * t * (3 - 2 * t);
+  const at = p => {
+    let i = 0; while (i < K.length - 2 && p > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], t = sm(Math.min(1, Math.max(0, (p - a[0]) / (b[0] - a[0]))));
+    return a.map((v, k) => v + (b[k] - v) * t);
+  };
+  const cur3 = at(0).slice();
+
+  const resize = () => { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  addEventListener('resize', resize); resize();
+
+  let mx = 0, my = 0, tmx = 0, tmy = 0;
+  addEventListener('pointermove', e => { tmx = e.clientX / innerWidth - .5; tmy = e.clientY / innerHeight - .5; });
+
+  const clock = new THREE.Clock();
+  let last = scrollY, vel = 0, mqx = 0;
+  const mqa = $('#mqa'), mqb = $('#mqb'), bar = $('#bar'), say = $('#say');
+
+  const loop = () => {
+    const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? scrollY / max : 0;
+    bar.style.transform = `scaleX(${p})`;
+    vel += ((scrollY - last) - vel) * .12; last = scrollY;
+
+    const tg = at(p), k = 1 - Math.pow(.002, dt);
+    for (let i = 1; i < tg.length; i++) cur3[i] += (tg[i] - cur3[i]) * k;
+    const [, x, y, s, wob, m, ps, pa, rg] = cur3;
+    const xs = Math.min(1, cam.aspect / 1.3);
+    mx += (tmx - mx) * .06; my += (tmy - my) * .06;
+
+    bu.uT.value = t; bu.uA.value = wob * .32 + Math.min(Math.abs(vel) * .004, .25) + burst * .4;
+    blob.position.set(x * xs * 1.4, y + (mobile ? .6 : 0), 0);
+    blob.scale.setScalar(Math.max(s, .0001) * (mobile ? .8 : 1));
+    blob.visible = s > .01;
+    blob.rotation.y = t * .2 + mx * 1.2; blob.rotation.x = my * .8;
+
+    rings.forEach((r, i) => {
+      r.material.opacity = rg * .9; r.position.copy(blob.position); r.scale.setScalar(blob.scale.x);
+      r.rotation.z = t * (i ? -.3 : .45); r.rotation.y = Math.sin(t * .5 + i) * .3;
+    });
+
+    pu.uT.value = t; pu.uM.value = m; pu.uS.value = ps; pu.uA.value = pa; pu.uB.value = burst;
+    pts.rotation.x = .55 * m + my * .3; pts.rotation.z = mx * .3;
+    pts.scale.setScalar(mobile ? .75 : 1);
+    burst *= .96;
+
+    cam.position.x = mx * .6; cam.position.y = -my * .4; cam.lookAt(0, 0, 0);
+
+    if (!RM) {
+      mqx += 60 * dt + Math.abs(vel) * .4;
+      const wA = mqa.scrollWidth / 4, sk = touch ? 0 : Math.max(-14, Math.min(14, vel * .25));
+      mqa.style.transform = `translate3d(${-(mqx % wA)}px,0,0) skewX(${-sk}deg)`;
+      mqb.style.transform = `translate3d(${(mqx % wA) - wA}px,0,0) skewX(${sk}deg)`;
+    }
+
+    const r = say.getBoundingClientRect(), sp2 = 1 - (r.top + r.height * .35) / innerHeight;
+    const on = Math.floor(Math.min(1, Math.max(0, sp2 * 1.4)) * ws.length);
+    ws.forEach((w, i) => w.classList.toggle('on', i < on));
+
+    renderer.render(scene, cam);
+    requestAnimationFrame(loop);
+  };
+  loop();
+} else {
+  document.body.style.background = 'radial-gradient(circle at 70% 40%,#5c7bff,#1233f0 60%)';
+  ws.forEach(w => w.classList.add('on'));
+}
+}
+</script>
+</body>
+</html>
