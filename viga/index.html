@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VIGA Bau – Wir bauen, was bleibt</title>
+<meta name="description" content="VIGA Bau – Rohbau, Hochbau und Projektentwicklung. 640 Tage von der Baugrube bis zum Einzug. Demo-Projekt von Taha, Webdesign aus Bensheim.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="VIGA Bau – Wir bauen, was bleibt">
+<meta property="og:description" content="Vom leeren Grundstück zum 15-Geschosser. Interaktive Demo-Website mit 3D-Kran, Scroll-Timelapse und Etagen-Picker.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0c0d10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230c0d10'/%3E%3Crect x='30' y='18' width='40' height='13' fill='%23ff5a1f'/%3E%3Crect x='43' y='18' width='14' height='64' fill='%23ff5a1f'/%3E%3Crect x='30' y='69' width='40' height='13' fill='%23ff5a1f'/%3E%3C/svg%3E">
+<meta name="claude:search" content="Demo-Website einer fiktiven Baufirma namens VIGA. Ein 3D-Turmdrehkran hebt den Buchstaben I als Stahltraeger aus dem Logo. Beim Scrollen faehrt ein LKW durch die obere Bildhaelfte, die Kamera faehrt durch den geoeffneten Container, danach waechst ein Hochhaus im Zeitraffer von Tag 001 bis Tag 640. Zum Schluss kann man einzelne Etagen anklicken. Beton, Stahl, Warnorange, Three.js, WebGL, Scrollytelling, Baustelle, Rohbau.">
+<link rel="preload" href="../fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+:root{
+  color-scheme:dark;
+  --ink:#0c0d10;          /* asphalt */
+  --ink2:#15171c;
+  --paper:#e9e6e0;        /* beton */
+  --mute:rgba(233,230,224,.62);
+  --or:#ff5a1f;           /* warnorange */
+  --hi:#ffd400;           /* signalgelb */
+  --steel:#8a8f98;
+  --line:rgba(233,230,224,.16);
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--paper);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Unbounded,system-ui,sans-serif;font-weight:800;line-height:1;margin:0;letter-spacing:-.03em;text-wrap:balance}
+a{color:inherit}
+img{max-width:100%}
+:focus-visible{outline:3px solid var(--hi);outline-offset:4px}
+
+/* ---------- blaupausen-raster im hintergrund ---------- */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background:
+    linear-gradient(rgba(233,230,224,.045) 1px,transparent 1px) 0 0/100% 48px,
+    linear-gradient(90deg,rgba(233,230,224,.045) 1px,transparent 1px) 0 0/48px 100%,
+    radial-gradient(120% 80% at 50% 0%,#1a1d24 0%,var(--ink) 60%);
+}
+#stage{position:fixed;inset:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none;transition:opacity .45s}
+#stage.pick{pointer-events:auto;cursor:crosshair}
+main{position:relative}
+.above{position:relative;z-index:3}
+.hero .wrap{position:relative;z-index:1}
+
+/* ---------- kopfzeile ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px max(4vw,16px);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  background:linear-gradient(#0c0d10cc,#0c0d1000);border-bottom:1px solid transparent}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:800 19px Unbounded,sans-serif;letter-spacing:.06em}
+.brand svg{width:22px;height:22px;flex:none}
+nav ul{display:flex;align-items:center;gap:clamp(14px,2.4vw,30px);list-style:none;margin:0;padding:0;font-size:14px;font-weight:500}
+nav ul a{text-decoration:none;opacity:.78;transition:opacity .2s}
+nav ul a:hover{opacity:1}
+nav .cta-s{padding:10px 18px;border-radius:999px;background:var(--or);color:#fff;opacity:1;font-weight:600}
+@media(max-width:760px){nav ul li:not(.keep){display:none}}
+
+/* ---------- demo-fähnchen ---------- */
+.ribbon{position:fixed;left:max(4vw,16px);bottom:16px;z-index:6;display:flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:999px;font:500 12px var(--mono);letter-spacing:.04em;text-decoration:none;
+  background:rgba(12,13,16,.8);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--mute)}
+.ribbon b{color:var(--hi);font-weight:600}
+.ribbon:hover{color:var(--paper);border-color:var(--hi)}
+.ribbon.away{opacity:0;transform:translateY(20px);pointer-events:none}
+.ribbon{transition:opacity .4s,transform .4s}
+@media(max-width:600px){.ribbon{font-size:11px;padding:7px 11px}}
+
+/* ---------- gemeinsame bausteine ---------- */
+.chapter{position:relative}
+.sticky{position:sticky;top:0;z-index:1;height:100svh;display:flex;align-items:center;overflow:clip}
+.wrap{width:100%;max-width:1280px;margin:0 auto;padding:0 max(4vw,16px)}
+.kicker{display:inline-flex;align-items:center;gap:10px;font:600 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--or);margin-bottom:18px}
+.kicker::before{content:"";width:28px;height:2px;background:var(--or)}
+.lead{color:var(--mute);font-size:clamp(16px,1.6vw,18px);max-width:46ch}
+.rv{opacity:0;transform:translateY(40px);transition:opacity .9s,transform .9s cubic-bezier(.2,.9,.2,1)}
+.rv.in{opacity:1;transform:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:58px;padding:0 28px;border-radius:999px;
+  background:var(--or);color:#fff;font:600 16px Unbounded,sans-serif;border:0;cursor:pointer;text-decoration:none;
+  transition:transform .3s cubic-bezier(.2,.9,.2,1),background .3s}
+.btn:hover{transform:translateY(-3px);background:#ff7038}
+.btn i{font-style:normal;transition:transform .3s}
+.btn:hover i{transform:translateX(5px)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--paper)}
+.btn.ghost:hover{border-color:var(--paper);background:rgba(233,230,224,.06)}
+
+/* ---------- 1 · hero mit kran ---------- */
+#ch-hero{height:300svh}
+.hero .wrap{display:flex;flex-direction:column;justify-content:center;height:100%;padding-top:72px;padding-bottom:40px}
+.mark{display:flex;align-items:center;justify-content:flex-start;gap:0;
+  font-size:clamp(78px,20.5vw,310px);line-height:.82;letter-spacing:-.045em;white-space:nowrap}
+.mark .gap{display:inline-block;width:.30em;height:1em;flex:none}
+/* Ohne WebGL wird das I als flacher Traeger gezeichnet */
+.no3d .mark .gap{background:
+  linear-gradient(var(--or),var(--or)) 50% 13.3%/100% 10% no-repeat,
+  linear-gradient(var(--or),var(--or)) 50% 86.7%/100% 10% no-repeat,
+  linear-gradient(var(--or),var(--or)) 50% 50%/36% 76% no-repeat}
+.no3d #stage,.no3d .liftnote,.no3d .doorhint,.no3d .loadbar,.no3d .loadtxt,.no3d .pickhint{display:none}
+.no3d .portal .inner,.no3d .growtxt{opacity:1}
+.no3d .track{position:static;transform:none;flex-wrap:wrap;padding-block:6vh}
+.no3d .counter{position:static;transform:none}
+.no3d .floors .copy,.no3d .growtxt{position:static;transform:none;max-width:none;text-align:left;margin-top:4vh}
+.mark .ltr{display:inline-block;transition:opacity .4s}
+.hero-sub{display:flex;justify-content:flex-start;align-items:flex-end;gap:clamp(24px,5vw,64px);flex-wrap:wrap;margin-top:clamp(18px,3vw,40px)}
+.hero-sub p{margin:0;max-width:34ch;color:var(--mute);font-size:clamp(15px,1.5vw,18px)}
+.hero-sub p b{color:var(--paper);font-weight:500}
+.tagline{font:600 13px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--steel);margin:0 0 clamp(14px,2vw,26px)}
+.scrollhint{display:flex;align-items:center;gap:12px;font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--steel)}
+.scrollhint .bar{width:52px;height:2px;background:var(--line);position:relative;overflow:hidden}
+.scrollhint .bar::after{content:"";position:absolute;inset:0;background:var(--or);transform:translateX(-100%);animation:slide 2.2s infinite}
+@keyframes slide{to{transform:translateX(100%)}}
+.liftnote{position:absolute;right:max(9vw,80px);top:50%;transform:translateY(-50%);width:190px;text-align:right;
+  font:500 12px var(--mono);letter-spacing:.1em;color:var(--steel);opacity:0;transition:opacity .5s;pointer-events:none}
+.liftnote b{display:block;font:800 28px Unbounded,sans-serif;color:var(--hi);letter-spacing:-.02em;margin-bottom:2px}
+.liftnote.on{opacity:1}
+@media(max-width:860px){.liftnote{display:none}}
+
+/* ---------- 2 · split-screen lkw ---------- */
+#ch-truck{height:420svh}
+.split{position:sticky;top:0;z-index:3;height:100svh;display:grid;grid-template-rows:46svh 54svh}
+.split .top{position:relative}
+.split .top .label{position:absolute;z-index:3;left:max(4vw,16px);top:calc(72px + 14px);font:500 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--steel)}
+.split .bottom{position:relative;z-index:3;overflow:clip;border-top:1px solid var(--line);background:linear-gradient(#15171c,#0c0d10)}
+.road{position:absolute;left:0;right:0;top:0;height:3px;background:repeating-linear-gradient(90deg,var(--hi) 0 42px,transparent 42px 84px);opacity:.55}
+.track{position:absolute;top:50%;left:0;transform:translateY(-50%);display:flex;align-items:center;gap:clamp(20px,3vw,48px);padding:0 max(4vw,16px);will-change:transform}
+.tcard{flex:none;width:min(78vw,400px);padding:28px;border-radius:20px;background:rgba(233,230,224,.05);border:1px solid var(--line)}
+.tcard .n{font:800 13px var(--mono);color:var(--or);letter-spacing:.12em;margin-bottom:14px;display:block}
+.tcard h3{font-size:clamp(21px,2.4vw,27px);margin-bottom:10px}
+.tcard p{margin:0;color:var(--mute);font-size:15px}
+.tintro{flex:none;width:min(84vw,520px);padding-right:clamp(10px,2vw,30px)}
+.tintro h2{font-size:clamp(34px,5.6vw,68px)}
+.tintro p{margin-top:16px}
+.tend{flex:none;width:min(80vw,420px)}
+.tend h3{font-size:clamp(24px,3vw,34px);margin-bottom:16px}
+.loadbar{position:absolute;z-index:3;left:max(4vw,16px);right:max(4vw,16px);bottom:64px;height:2px;background:var(--line)}
+.loadbar i{position:absolute;left:0;top:-1px;height:4px;background:var(--or);width:0}
+.loadtxt{position:absolute;z-index:3;right:max(4vw,16px);bottom:74px;font:600 12px var(--mono);letter-spacing:.1em;color:var(--steel)}
+
+/* ---------- 3 · portal ---------- */
+#ch-portal{height:300svh}
+.portal{position:sticky;top:0;z-index:3;height:100svh;display:grid;place-items:center;text-align:center}
+.portal::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(60% 46% at 50% 44%,rgba(12,13,16,.86) 0%,rgba(12,13,16,.5) 55%,rgba(12,13,16,0) 100%)}
+.portal .inner{position:relative;z-index:3;max-width:min(92vw,760px);opacity:0;transition:opacity .6s}
+.portal .inner.on{opacity:1}
+.portal h2{font-size:clamp(32px,6vw,86px)}
+.portal p{margin:20px auto 0;max-width:44ch}
+.doorhint{position:absolute;z-index:3;left:50%;bottom:9vh;transform:translateX(-50%);font:500 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--steel);opacity:.7}
+#fade{position:fixed;inset:0;background:var(--ink);z-index:4;pointer-events:none;opacity:0}
+
+/* ---------- 4 · zeitraffer ---------- */
+#ch-grow{height:560svh}
+.grow{position:sticky;top:0;z-index:3;height:100svh;pointer-events:none}
+.grow::before,.floors::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(12,13,16,.94) 0%,rgba(12,13,16,.72) 20%,rgba(12,13,16,0) 46%)}
+.grow::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(270deg,rgba(12,13,16,.9) 0%,rgba(12,13,16,0) 36%)}
+.counter{position:absolute;z-index:3;left:max(4vw,16px);top:50%;transform:translateY(-50%)}
+.counter .day{font:800 clamp(64px,13vw,190px)/.85 Unbounded,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--paper)}
+.counter .day small{display:block;font:600 12px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--or);margin-bottom:12px;letter-spacing:.24em}
+.phases{list-style:none;margin:clamp(20px,3vw,38px) 0 0;padding:0;display:grid;gap:12px;max-width:300px}
+.phases li{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:baseline;font-size:14px;color:var(--steel);
+  opacity:.34;transition:opacity .45s,color .45s}
+.phases li .d{font:600 12px var(--mono);letter-spacing:.06em}
+.phases li .t{font-weight:500}
+.phases li.on{opacity:1;color:var(--paper)}
+.phases li.on .d{color:var(--hi)}
+.phases li.done{opacity:.72;color:var(--mute)}
+.growtxt{position:absolute;z-index:3;right:max(4vw,16px);bottom:12vh;max-width:min(88vw,380px);text-align:right}
+.growtxt h2{font-size:clamp(24px,3.2vw,42px);margin-bottom:12px}
+.growtxt p{margin:0;color:var(--mute);font-size:15px}
+@media(max-width:860px){
+  .grow::after{background:linear-gradient(0deg,rgba(12,13,16,.96) 0%,rgba(12,13,16,.78) 26%,rgba(12,13,16,0) 50%)}
+  .counter{top:auto;bottom:auto;transform:none;top:calc(72px + 18px)}
+  .counter .day{font-size:clamp(56px,17vw,110px)}
+  .phases{display:none}
+  .growtxt{bottom:7vh;max-width:70vw}
+}
+
+/* ---------- 5 · etagen-picker ---------- */
+#ch-floors{height:300svh}
+.floors{position:sticky;top:0;z-index:3;height:100svh}
+.floors{pointer-events:none}
+.floors .copy{pointer-events:auto;position:absolute;left:max(4vw,16px);top:50%;transform:translateY(-50%);max-width:min(88vw,400px)}
+.floors h2{font-size:clamp(30px,4.4vw,58px);margin-bottom:16px}
+.pickhint{display:inline-flex;align-items:center;gap:10px;margin-top:22px;font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--steel)}
+.pickhint span{width:9px;height:9px;border-radius:50%;background:var(--hi);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
+#lvl{position:fixed;z-index:5;pointer-events:none;opacity:0;transform:translate(-50%,-50%);transition:opacity .18s;
+  padding:9px 16px;border-radius:999px;background:var(--hi);color:#0c0d10;font:700 13px var(--mono);letter-spacing:.1em;white-space:nowrap}
+#lvl.on{opacity:1}
+#sheet{position:fixed;inset:auto 0 0 0;z-index:7;transform:translateY(101%);transition:transform .5s cubic-bezier(.2,.9,.2,1);
+  background:var(--ink2);border-top:1px solid var(--line);padding:clamp(22px,3vw,34px) max(4vw,16px) calc(clamp(22px,3vw,34px) + env(safe-area-inset-bottom))}
+#sheet.on{transform:none}
+#sheet .in{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:auto 1fr auto;gap:clamp(18px,3vw,44px);align-items:center}
+#sheet .big{font:800 clamp(44px,6vw,86px)/.85 Unbounded,sans-serif;color:var(--hi);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#sheet h3{font-size:clamp(19px,2.2vw,26px);margin-bottom:8px}
+#sheet p{margin:0;color:var(--mute);font-size:15px;max-width:52ch}
+#sheet .specs{display:flex;gap:clamp(14px,2vw,30px);margin-top:14px;flex-wrap:wrap;font:500 12px var(--mono);letter-spacing:.08em;color:var(--steel)}
+#sheet .specs b{color:var(--paper);font-weight:600}
+#sheet .x{background:none;border:1px solid var(--line);color:var(--paper);width:46px;height:46px;border-radius:50%;cursor:pointer;font-size:19px;line-height:1;flex:none}
+#sheet .x:hover{border-color:var(--or);color:var(--or)}
+@media(max-width:860px){#sheet .in{grid-template-columns:auto auto;grid-template-areas:"big x" "txt txt";row-gap:16px}
+  #sheet .big{grid-area:big}#sheet .x{grid-area:x;justify-self:end}#sheet .txt{grid-area:txt}
+  .floors .copy{top:auto;bottom:16vh;transform:none}}
+
+/* ---------- 6 · leistungen / zahlen / kontakt ---------- */
+.sec{padding:clamp(80px,12vh,160px) 0;background:var(--ink)}
+.sec h2{font-size:clamp(32px,5vw,70px)}
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1px;margin-top:clamp(36px,5vw,64px);background:var(--line);border:1px solid var(--line)}
+.svc article{background:var(--ink);padding:clamp(26px,3vw,40px);transition:background .35s}
+.svc article:hover{background:var(--ink2)}
+.svc .n{font:600 12px var(--mono);color:var(--or);letter-spacing:.14em;display:block;margin-bottom:22px}
+.svc h3{font-size:clamp(19px,2vw,23px);margin-bottom:10px;hyphens:auto;overflow-wrap:anywhere}
+.svc p{margin:0;color:var(--mute);font-size:15px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:clamp(24px,4vw,56px);margin-top:clamp(36px,5vw,60px)}
+.nums div b{display:block;white-space:nowrap;font:800 clamp(34px,4.8vw,66px)/.9 Unbounded,sans-serif;color:var(--paper);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.nums div span{display:block;margin-top:10px;font:500 13px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--steel)}
+.contact .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:clamp(32px,5vw,70px);align-items:start}
+form{display:grid;gap:14px;padding:clamp(22px,3vw,34px);border-radius:22px;background:rgba(233,230,224,.045);border:1px solid var(--line)}
+label{display:grid;gap:7px;font:500 13px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--steel)}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--paper);background:var(--ink);border:1px solid var(--line);border-radius:12px;padding:13px 15px;min-height:50px;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--or);outline:none}
+select option{color:#000}
+textarea{min-height:120px;resize:vertical}
+::placeholder{color:rgba(233,230,224,.38)}
+.note{font-size:12px;color:var(--steel);margin:0}
+.toast{font-size:14px;min-height:1.4em;margin:0;color:var(--hi)}
+[aria-invalid=true]{border-color:var(--or)!important}
+.cinfo dl{display:grid;gap:22px;margin:clamp(26px,4vw,44px) 0 0}
+.cinfo dt{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--steel);margin-bottom:5px}
+.cinfo dd{margin:0;font-size:17px}
+@media(max-width:860px){.contact .wrap{grid-template-columns:minmax(0,1fr)}}
+footer{position:relative;z-index:3;border-top:1px solid var(--line);background:var(--ink2);
+  padding:34px max(4vw,16px);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--steel)}
+footer a{color:var(--mute)}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rv{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="fade" aria-hidden="true"></div>
+
+<nav>
+  <a class="brand" href="#top">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="28" y="14" width="44" height="14" fill="#ff5a1f"/><rect x="42" y="14" width="16" height="72" fill="#ff5a1f"/><rect x="28" y="72" width="44" height="14" fill="#ff5a1f"/></svg>
+    VIGA
+  </a>
+  <ul>
+    <li><a href="#projekt">Projekt</a></li>
+    <li><a href="#etagen">Etagen</a></li>
+    <li><a href="#leistungen">Leistungen</a></li>
+    <li class="keep"><a class="cta-s" href="#kontakt">Anfragen</a></li>
+  </ul>
+</nav>
+
+<a class="ribbon" href="../#leistungen">
+  <b>Demo</b> · fiktives Projekt · Webdesign von Taha
+</a>
+
+<main id="top">
+
+<!-- ================= 1 · HERO: KRAN HEBT DAS I ================= -->
+<section class="chapter" id="ch-hero">
+  <div class="sticky hero">
+    <div class="wrap">
+      <p class="tagline">Hoch&shy;bau · Roh&shy;bau · Projekt&shy;entwicklung</p>
+      <h1 class="mark" aria-label="VIGA">
+        <span class="ltr">V</span><span class="gap" id="gap" aria-hidden="true"></span><span class="ltr">G</span><span class="ltr">A</span>
+      </h1>
+      <div class="hero-sub">
+        <p><b>Seit 1974 ziehen wir Häuser hoch.</b> 640 Tage von der leeren Fläche bis zur Schlüsselübergabe – hier siehst du jeden davon.</p>
+        <div class="scrollhint"><span class="bar"></span>Scrollen</div>
+      </div>
+    </div>
+    <div class="liftnote" id="liftnote">
+      <b>2,8 t</b>
+      HEA 300 · Stahlträger<br>Hublast am Haken
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2 · SPLIT-SCREEN: LKW ================= -->
+<section class="chapter" id="ch-truck">
+  <div class="split">
+    <div class="top"><span class="label">Anlieferung · B47 → Baufeld Nord</span></div>
+    <div class="bottom">
+      <div class="road"></div>
+      <div class="track" id="track">
+        <div class="tintro">
+          <h2>Alles kommt<br>zu dir.</h2>
+          <p class="lead">Material, Maschinen, Menschen. Wir planen jede Lieferung so, dass auf der Baustelle nichts steht – weder der Kran noch die Nachbarschaft.</p>
+        </div>
+        <article class="tcard"><span class="n">01 / LOGISTIK</span><h3>Just-in-time</h3><p>Beton, Stahl und Fertigteile kommen auf die Stunde genau. Kein Lagerplatz, kein Leerlauf, keine Sperrung der halben Straße.</p></article>
+        <article class="tcard"><span class="n">02 / FUHRPARK</span><h3>18 eigene Fahrzeuge</h3><p>Vom Kipper bis zum Tieflader. Eigene Werkstatt, eigene Fahrer, eigene Termine – wir sind nicht auf Subunternehmer angewiesen.</p></article>
+        <article class="tcard"><span class="n">03 / UMWELT</span><h3>Kurze Wege</h3><p>Aushub und Bauschutt gehen direkt ins Recycling, 40 % des Betons ist R-Beton. Das spart rund 190 LKW-Fahrten pro Projekt.</p></article>
+        <article class="tcard"><span class="n">04 / SICHERHEIT</span><h3>Null Unfälle 2025</h3><p>Jede Einfahrt wird eingewiesen, jeder Weg ist abgesperrt. Unsere Poliere machen vier Sicherheits­schulungen im Jahr.</p></article>
+        <div class="tend">
+          <h3>Und dann machen wir die Türen auf.</h3>
+          <p class="lead">Weiterscrollen – du fährst gleich selbst in den Container.</p>
+        </div>
+      </div>
+      <div class="loadbar"><i id="loadbar"></i></div>
+      <span class="loadtxt" id="loadtxt">LADUNG 0 %</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3 · PORTAL DURCH DEN CONTAINER ================= -->
+<section class="chapter" id="ch-portal">
+  <div class="portal">
+    <div class="inner" id="portaltxt">
+      <h2>Willkommen<br>auf dem Baufeld.</h2>
+      <p class="lead" style="margin-inline:auto">Hinter dieser Tür liegen 4.800 m² Fläche, 15 Geschosse und 640 Tage Arbeit. Scroll weiter – wir spulen sie für dich vor.</p>
+    </div>
+    <span class="doorhint" id="doorhint">Türöffnung 110°</span>
+  </div>
+</section>
+
+<!-- ================= 4 · ZEITRAFFER MIT TAGESZÄHLER ================= -->
+<section class="chapter" id="ch-grow">
+  <div class="grow">
+    <div class="counter">
+      <div class="day"><small>Bautagebuch</small><span id="day">001</span></div>
+      <ol class="phases" id="phases">
+        <li data-day="1"><span class="d">T 001</span><span class="t">Baufeld &amp; Grube</span></li>
+        <li data-day="140"><span class="d">T 140</span><span class="t">Fundament &amp; Keller</span></li>
+        <li data-day="300"><span class="d">T 300</span><span class="t">Rohbau wächst</span></li>
+        <li data-day="470"><span class="d">T 470</span><span class="t">Fassade &amp; Fenster</span></li>
+        <li data-day="610"><span class="d">T 610</span><span class="t">Übergabe</span></li>
+      </ol>
+    </div>
+    <div class="growtxt" id="growtxt">
+      <h2 id="growh">Vom leeren Grundstück<br>zum 15-Geschosser.</h2>
+      <p id="growp">Gleiche Straße, gleicher Blickwinkel, 640 Tage. Scroll weiter.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 5 · ETAGEN-PICKER ================= -->
+<section class="chapter" id="ch-floors" aria-labelledby="etagen">
+  <div class="floors">
+    <div class="copy above">
+      <h2 id="etagen">Such dir<br>eine Etage.</h2>
+      <p class="lead">15 Geschosse, drei Nutzungen, ein Haus. Fahr mit der Maus über den Turm – oder tipp drauf – und schau dir an, was dort entsteht.</p>
+      <span class="pickhint"><span></span>Etage wählen</span>
+    </div>
+  </div>
+</section>
+<div id="lvl" aria-hidden="true">LEVEL 07</div>
+<div id="sheet" role="dialog" aria-modal="false" aria-label="Etagen-Details">
+  <div class="in">
+    <div class="big" id="sh-n">07</div>
+    <div class="txt">
+      <h3 id="sh-t">Büroetage</h3>
+      <p id="sh-p">Beschreibung</p>
+      <div class="specs" id="sh-s"></div>
+    </div>
+    <button class="x" id="sh-x" aria-label="Schließen">✕</button>
+  </div>
+</div>
+
+<!-- ================= 6 · LEISTUNGEN ================= -->
+<section class="sec above" id="leistungen">
+  <div class="wrap">
+    <div class="rv">
+      <span class="kicker">Leistungen</span>
+      <h2>Wir übernehmen<br>den ganzen Bau.</h2>
+    </div>
+    <div class="svc">
+      <article class="rv"><span class="n">01</span><h3>Projektentwicklung</h3><p>Grundstücksprüfung, Machbarkeit, Wirtschaftlichkeit. Wir sagen dir ehrlich, was auf der Fläche geht – und was nicht.</p></article>
+      <article class="rv"><span class="n">02</span><h3>Rohbau</h3><p>Erdarbeiten, Gründung, Beton- und Stahlbetonbau. Eigene Kolonnen, eigene Schalung, eigener Kran.</p></article>
+      <article class="rv"><span class="n">03</span><h3>Schlüsselfertig</h3><p>Ein Vertrag, ein Ansprechpartner, ein Termin. Vom Aushub bis zur letzten Steckdose.</p></article>
+      <article class="rv"><span class="n">04</span><h3>Sanierung</h3><p>Bestand ertüchtigen statt abreißen: Statik, Energie, Brandschutz – auch im bewohnten Zustand.</p></article>
+    </div>
+    <div class="nums rv" id="nums">
+      <div><b data-to="640">0</b><span>Tage Bauzeit</span></div>
+      <div><b data-to="15">0</b><span>Geschosse</span></div>
+      <div><b data-to="4800" data-suf="&nbsp;m²">0</b><span>Grundfläche</span></div>
+      <div><b data-to="51">0</b><span>Jahre Erfahrung</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 7 · KONTAKT ================= -->
+<section class="sec above contact" id="kontakt">
+  <div class="wrap">
+    <div class="cinfo rv">
+      <span class="kicker">Anfrage</span>
+      <h2>Erzähl uns von<br>deinem Grundstück.</h2>
+      <p class="lead" style="margin-top:20px">Wir schauen uns Lage, Baurecht und Budget an und melden uns innerhalb von drei Werktagen mit einer ersten Einschätzung.</p>
+      <dl>
+        <div><dt>Telefon</dt><dd>+49 6251 000000</dd></div>
+        <div><dt>Büro</dt><dd>Musterstraße 1, 64625 Bensheim</dd></div>
+        <div><dt>Montag – Freitag</dt><dd>7:00 – 17:00 Uhr</dd></div>
+      </dl>
+    </div>
+    <form id="form" class="rv" novalidate>
+      <label>Name<input id="fn" name="name" autocomplete="name" placeholder="Vor- und Nachname" required></label>
+      <label>E-Mail<input id="fe" name="email" type="email" autocomplete="email" placeholder="du@beispiel.de" required></label>
+      <label>Vorhaben
+        <select id="ft" name="typ">
+          <option>Neubau Wohnen</option><option>Neubau Gewerbe</option><option>Rohbau</option><option>Sanierung</option><option>Weiß ich noch nicht</option>
+        </select>
+      </label>
+      <label>Nachricht<textarea id="fm" name="nachricht" placeholder="Wo liegt das Grundstück, wie groß, bis wann?"></textarea></label>
+      <button class="btn" type="submit">Anfrage senden <i>→</i></button>
+      <p class="toast" id="toast" aria-live="polite"></p>
+      <p class="note">Demo-Formular: Es wird nichts verschickt und nichts gespeichert.</p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>VIGA Bau GmbH · fiktives Demo-Projekt</span>
+  <span>Gebaut von <a href="../">Taha · Webdesign aus Bensheim</a></span>
+</footer>
+
+<script src="../js/three.min.js"></script>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   VIGA — Demo-Baustelle
+   Eine Seite, ein <canvas>, fünf Szenen, alles vom Scroll getrieben.
+   ============================================================ */
+
+var $  = function (s) { return document.querySelector(s); };
+var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+var lerp  = function (a, b, t) { return a + (b - a) * t; };
+var smooth= function (t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+/* 0 ausserhalb [a,b], 0..1 innerhalb */
+var span  = function (p, a, b) { return clamp((p - a) / (b - a), 0, 1); };
+
+var RM     = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var MOBILE = innerWidth < 760;
+var COARSE = matchMedia('(hover: none)').matches;
+
+/* ---------- Scroll-Fortschritt je Kapitel ---------- */
+function prog(el) {
+  var r = el.getBoundingClientRect();
+  var total = r.height - innerHeight;
+  if (total <= 0) return r.top <= 0 ? 1 : 0;
+  return clamp(-r.top / total, 0, 1);
+}
+
+var secHero   = $('#ch-hero'),
+    secTruck  = $('#ch-truck'),
+    secPortal = $('#ch-portal'),
+    secGrow   = $('#ch-grow'),
+    secFloors = $('#ch-floors');
+
+/* ============================================================
+   DOM-Effekte, die auch ohne WebGL laufen
+   ============================================================ */
+
+/* Einblenden */
+var io = new IntersectionObserver(function (es) {
+  es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+}, { threshold: .18 });
+$$('.rv').forEach(function (el, i) { el.style.transitionDelay = (i % 4) * .09 + 's'; io.observe(el); });
+
+/* Zahlen hochzählen */
+var numsDone = false;
+var numsIO = new IntersectionObserver(function (es) {
+  es.forEach(function (e) {
+    if (!e.isIntersecting || numsDone) return;
+    numsDone = true;
+    $$('#nums b').forEach(function (b) {
+      var to = +b.dataset.to, suf = (b.dataset.suf || '').replace(/\u00a0/g, '\u00a0'), t0 = performance.now();
+      (function tick(now) {
+        var k = clamp((now - t0) / 1400, 0, 1), e2 = 1 - Math.pow(1 - k, 3);
+        b.textContent = Math.round(to * e2).toLocaleString('de-DE') + suf.replace(/&nbsp;/g, '\u00a0');
+        if (k < 1) requestAnimationFrame(tick);
+      })(t0);
+    });
+  });
+}, { threshold: .4 });
+numsIO.observe($('#nums'));
+
+/* Fahne weicht dem Seitenfuss */
+(function () {
+  var rib = document.querySelector('.ribbon'), ft = document.querySelector('footer');
+  new IntersectionObserver(function (es) {
+    rib.classList.toggle('away', es[0].isIntersecting);
+  }, { threshold: .01 }).observe(ft);
+})();
+
+/* Demo-Formular */
+$('#form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var n = $('#fn').value.trim(), m = $('#fe').value.trim();
+  var badN = !n, badM = !/^\S+@\S+\.\S+$/.test(m);
+  $('#fn').setAttribute('aria-invalid', badN);
+  $('#fe').setAttribute('aria-invalid', badM);
+  if (badN || badM) { $('#toast').textContent = 'Bitte Name und eine gültige E-Mail angeben.'; (badN ? $('#fn') : $('#fe')).focus(); return; }
+  $('#toast').textContent = 'Danke, ' + n + '! Das hier ist eine Demo – es wurde nichts verschickt.';
+  $('#form').reset();
+});
+
+/* ============================================================
+   Hilfs-Geometrie
+   ============================================================ */
+var HAS3D = false, renderer = null;
+try { if (window.THREE) renderer = new THREE.WebGLRenderer({ canvas: $('#stage'), antialias: !MOBILE, alpha: true, powerPreference: 'high-performance' }); } catch (e) { renderer = null; }
+
+if (!renderer) {
+  /* Ohne WebGL: Sticky-Kapitel kurz halten, damit nichts leer wirkt */
+  document.documentElement.classList.add('no3d');
+  [secHero, secTruck, secPortal, secGrow, secFloors].forEach(function (s) { s.style.height = 'auto'; });
+  $$('.sticky,.split,.portal,.grow,.floors').forEach(function (s) { s.style.position = 'static'; s.style.height = 'auto'; s.style.padding = '14vh max(4vw,16px)'; s.style.display = 'block'; });
+  var dayEl = $('#day'); if (dayEl) dayEl.textContent = '640';
+}
+
+if (renderer) { HAS3D = true;
+
+var DPR = Math.min(devicePixelRatio || 1, MOBILE ? 1.6 : 2);
+renderer.setPixelRatio(DPR);
+renderer.sortObjects = true;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = .78;
+
+var scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0c0d10, 52, 165);
+var cam = new THREE.PerspectiveCamera(38, 1, .1, 600);
+
+/* ---------- Umgebungsreflexion aus einem Verlauf ---------- */
+(function () {
+  var c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  var x = c.getContext('2d');
+  var g = x.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, '#3e4e63'); g.addColorStop(.46, '#76859a');
+  g.addColorStop(.52, '#2b2e34'); g.addColorStop(1, '#0a0b0e');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+  x.fillStyle = 'rgba(255,240,215,.5)';
+  x.beginPath(); x.ellipse(188, 38, 18, 9, 0, 0, 6.3); x.fill();
+  var t = new THREE.CanvasTexture(c);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  var pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromEquirectangular(t).texture;
+  pm.dispose(); t.dispose();
+})();
+
+/* ---------- Licht ---------- */
+var key = new THREE.DirectionalLight(0xfff1dc, 1.45); key.position.set(7, 13, 9); scene.add(key);
+var fill = new THREE.DirectionalLight(0x8fb4ff, .42); fill.position.set(-9, 5, -7); scene.add(fill);
+scene.add(new THREE.HemisphereLight(0x7d93ad, 0x16130f, .26));
+
+/* ---------- Material-Bibliothek ---------- */
+var M = {
+  steel:    new THREE.MeshStandardMaterial({ color: 0x6c737d, metalness: .92, roughness: .38 }),
+  darksteel:new THREE.MeshStandardMaterial({ color: 0x2f343b, metalness: .8,  roughness: .5 }),
+  orange:   new THREE.MeshStandardMaterial({ color: 0xd8410f, metalness: .2,  roughness: .55 }),
+  yellow:   new THREE.MeshStandardMaterial({ color: 0xd8a900, metalness: .2,  roughness: .48 }),
+  white:    new THREE.MeshStandardMaterial({ color: 0x86827b, metalness: .15, roughness: .6 }),
+  dark:     new THREE.MeshStandardMaterial({ color: 0x14171b, metalness: .4,  roughness: .6 }),
+  concrete: new THREE.MeshStandardMaterial({ color: 0x55514b, metalness: 0,   roughness: .97 }),
+  concrete2:new THREE.MeshStandardMaterial({ color: 0x403d3a, metalness: 0,   roughness: 1 }),
+  dirt:     new THREE.MeshStandardMaterial({ color: 0x332c24, metalness: 0,   roughness: 1 }),
+  plaza:    new THREE.MeshStandardMaterial({ color: 0x2f2d2a, metalness: 0,   roughness: 1 }),
+  asphalt:  new THREE.MeshStandardMaterial({ color: 0x0d0f12, metalness: 0,   roughness: .97 }),
+  rubber:   new THREE.MeshStandardMaterial({ color: 0x0e1012, metalness: .1,  roughness: .9 }),
+  glass:    new THREE.MeshStandardMaterial({ color: 0x0c1218, metalness: .9,  roughness: .08 })
+};
+
+M.steel.envMapIntensity = .85; M.darksteel.envMapIntensity = .6; M.glass.envMapIntensity = 1;
+['orange','yellow','white','dark','concrete','concrete2','dirt','plaza','asphalt','rubber'].forEach(function (k) { M[k].envMapIntensity = .42; });
+
+var BOX = new THREE.BoxBufferGeometry(1, 1, 1);
+var CYL = new THREE.CylinderBufferGeometry(.5, .5, 1, 18);
+
+/* box(material, breite, hoehe, tiefe, x, y, z) */
+function box(mat, w, h, d, x, y, z) {
+  var m = new THREE.Mesh(BOX, mat);
+  m.scale.set(w, h, d); m.position.set(x || 0, y || 0, z || 0);
+  return m;
+}
+function cyl(mat, r, h, x, y, z) {
+  var m = new THREE.Mesh(CYL, mat);
+  m.scale.set(r * 2, h, r * 2); m.position.set(x || 0, y || 0, z || 0);
+  return m;
+}
+/* Strebe zwischen zwei Punkten (Fachwerk) */
+function strut(mat, x1, y1, z1, x2, y2, z2, t) {
+  var a = new THREE.Vector3(x1, y1, z1), b = new THREE.Vector3(x2, y2, z2);
+  var len = a.distanceTo(b);
+  var m = new THREE.Mesh(BOX, mat);
+  m.scale.set(t, len, t);
+  m.position.copy(a).add(b).multiplyScalar(.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  return m;
+}
+/* weicher Schlagschatten als Textur */
+var shadowTex = (function () {
+  var c = document.createElement('canvas'); c.width = c.height = 128;
+  var x = c.getContext('2d');
+  var g = x.createRadialGradient(64, 64, 2, 64, 64, 62);
+  g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(.55, 'rgba(0,0,0,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+})();
+function blob(w, d, x, y, z) {
+  var m = new THREE.Mesh(new THREE.PlaneBufferGeometry(w, d),
+    new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.set(x || 0, y || .01, z || 0);
+  return m;
+}
+
+/* ============================================================
+   Turmdrehkran – wird zweimal gebaut (Hero + Baustelle)
+   ============================================================ */
+function buildCrane(o) {
+  var segH = o.segH, a = o.a, segs = o.segs, jibLen = o.jibLen, cjLen = o.cjLen, t = a * .17;
+  var g = new THREE.Group();
+
+  /* Ballast */
+  g.add(box(M.concrete2, a * 4.4, a * .5, a * 4.4, 0, a * .25, 0));
+
+  /* Mast aus Segmenten */
+  var mast = new THREE.Group(); g.add(mast);
+  var segNodes = [];
+  for (var s = 0; s < segs; s++) {
+    var seg = new THREE.Group(); seg.position.y = a * .5 + s * segH;
+    var p = [[a, a], [a, -a], [-a, a], [-a, -a]];
+    for (var c = 0; c < 4; c++) seg.add(box(M.orange, t, segH, t, p[c][0], segH / 2, p[c][1]));
+    /* vier Seitenflächen mit Kreuzstreben */
+    var faces = [[a, a, a, -a], [-a, a, -a, -a], [a, a, -a, a], [a, -a, -a, -a]];
+    for (var f = 0; f < (MOBILE ? 2 : 4); f++) {
+      var q = faces[f];
+      seg.add(strut(M.orange, q[0], 0, q[1], q[2], segH, q[3], t * .62));
+      seg.add(strut(M.orange, q[2], 0, q[3], q[0], segH, q[1], t * .62));
+    }
+    seg.add(box(M.orange, a * 2 + t, t * .8, t * .8, 0, segH, a));
+    seg.add(box(M.orange, a * 2 + t, t * .8, t * .8, 0, segH, -a));
+    mast.add(seg); segNodes.push(seg);
+  }
+
+  /* Drehkranz, Ausleger, Gegenausleger */
+  var slew = new THREE.Group(); g.add(slew);
+  slew.add(cyl(M.darksteel, a * 1.15, a * .55, 0, a * .27, 0));
+  var ah = a * .92;                                   /* halbe Auslegerhöhe */
+  var top = new THREE.Group(); top.position.y = a * .55 + ah; slew.add(top);
+
+  /* Fahrerkabine */
+  var cab = new THREE.Group(); cab.position.set(-a * 1.5, -a * .1, 0); top.add(cab);
+  cab.add(box(M.yellow, a * 1.5, a * 1.5, a * 1.4, 0, 0, 0));
+  cab.add(box(M.glass, a * .12, a * 1.05, a * 1.25, -a * .76, -a * .1, 0));
+
+  /* Ausleger (nach -X) */
+  function lattice(parent, len, dir, hh, mat) {
+    var n = Math.max(3, Math.round(len / (hh * (MOBILE ? 2.6 : 1.7))));
+    var step = len / n;
+    parent.add(box(mat, len, t * .95, t * .95, dir * len / 2, hh, 0));
+    parent.add(box(mat, len, t * .95, t * .95, dir * len / 2, -hh, hh * .78));
+    parent.add(box(mat, len, t * .95, t * .95, dir * len / 2, -hh, -hh * .78));
+    for (var i = 0; i < n; i++) {
+      var x0 = dir * i * step, x1 = dir * (i + 1) * step;
+      parent.add(strut(mat, x0, hh, 0, x1, -hh, hh * .78, t * .55));
+      parent.add(strut(mat, x0, hh, 0, x1, -hh, -hh * .78, t * .55));
+      parent.add(strut(mat, x1, -hh, hh * .78, x1, -hh, -hh * .78, t * .5));
+      if (i % 2 === 0) parent.add(strut(mat, x0, hh, 0, x1, hh, 0, t * .5));
+    }
+  }
+  var jib = new THREE.Group(); top.add(jib);
+  lattice(jib, jibLen, -1, ah * .5, M.orange);
+  var cj = new THREE.Group(); top.add(cj);
+  lattice(cj, cjLen, 1, ah * .45, M.orange);
+  cj.add(box(M.concrete2, cjLen * .3, ah * 1.5, a * 2.1, cjLen * .84, -ah * .2, 0));   /* Gegengewicht */
+  cj.add(box(M.dark, cjLen * .22, ah * .8, a * 1.4, cjLen * .42, ah * .1, 0));         /* Maschinenhaus */
+
+  /* Turmspitze mit Abspannseilen */
+  var spike = a * 2.6;
+  top.add(strut(M.orange, 0, 0, a * .5, 0, spike, 0, t * .8));
+  top.add(strut(M.orange, 0, 0, -a * .5, 0, spike, 0, t * .8));
+  top.add(strut(M.steel, 0, spike, 0, -jibLen * .52, ah * .5, 0, t * .35));
+  top.add(strut(M.steel, -jibLen * .52, ah * .5, 0, -jibLen, ah * .5, 0, t * .3));
+  top.add(strut(M.steel, 0, spike, 0, cjLen * .8, ah * .45, 0, t * .35));
+
+  /* Laufkatze, Seil, Hakenflasche */
+  var trolley = new THREE.Group(); jib.add(trolley);
+  trolley.add(box(M.darksteel, a * 1.1, a * .5, a * 1.3, 0, -ah * .5, 0));
+  var rope = cyl(M.darksteel, t * .11, 1, 0, 0, 0); trolley.add(rope);
+  var hook = new THREE.Group(); trolley.add(hook);
+  hook.add(box(M.yellow, a * .95, a * .62, a * .75, 0, 0, 0));
+  hook.add(cyl(M.steel, a * .1, a * .55, 0, -a * .45, 0));
+  var hk = new THREE.Mesh(new THREE.TorusBufferGeometry(a * .3, a * .09, 8, 18, Math.PI * 1.45), M.steel);
+  hk.position.y = -a * 1; hk.rotation.z = Math.PI * .28; hook.add(hk);
+
+  return {
+    group: g,
+    slew: slew,
+    jib: jib,
+    hook: hook,
+    trolley: trolley,
+    jibLen: jibLen,
+    ah: ah,
+    topY: function () { return a * .5 + segs * segH; },
+    /* k = Anzahl sichtbarer Mastsegmente (darf gebrochen sein) */
+    setHeight: function (k) {
+      k = clamp(k, 1, segs);
+      for (var i = 0; i < segs; i++) {
+        var v = clamp(k - i, 0, 1);
+        segNodes[i].visible = v > .02;
+        segNodes[i].scale.y = v > .02 ? v : .001;
+      }
+      slew.position.y = a * .5 + k * segH;
+    },
+    setTrolley: function (u) { trolley.position.x = -lerp(jibLen * .16, jibLen * .95, clamp(u, 0, 1)); },
+    setCable: function (len) {
+      len = Math.max(.05, len);
+      rope.scale.y = len; rope.position.y = -ah * .5 - len / 2;
+      hook.position.y = -ah * .5 - len;
+    },
+    hookWorld: function (v) { return hook.getWorldPosition(v); }
+  };
+}
+
+/* ============================================================
+   Stahlträger in I-Form (das „I“ aus VIGA)
+   ============================================================ */
+function makeBeam(w, h, depth, mat) {
+  var hw = w / 2, hh = h / 2, tf = h * .085, tw = w * .3, htw = tw / 2;
+  var s = new THREE.Shape();
+  s.moveTo(-hw, -hh); s.lineTo(hw, -hh); s.lineTo(hw, -hh + tf); s.lineTo(htw, -hh + tf);
+  s.lineTo(htw, hh - tf); s.lineTo(hw, hh - tf); s.lineTo(hw, hh); s.lineTo(-hw, hh);
+  s.lineTo(-hw, hh - tf); s.lineTo(-htw, hh - tf); s.lineTo(-htw, -hh + tf); s.lineTo(-hw, -hh + tf);
+  s.closePath();
+  var g = new THREE.ExtrudeBufferGeometry(s, {
+    depth: depth, bevelEnabled: true, bevelThickness: w * .012, bevelSize: w * .012, bevelSegments: 1, curveSegments: 1
+  });
+  g.translate(0, 0, -depth / 2);
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+
+/* ============================================================
+   Sattelzug mit Container, Türen und drehenden Rädern
+   ============================================================ */
+function buildTruck() {
+  var g = new THREE.Group();
+  var W = 2.55, R = .52;                 /* Breite, Radradius */
+  var wheels = [];
+
+  function axle(x, dual) {
+    [1, -1].forEach(function (s) {
+      var w = new THREE.Group(); w.position.set(x, R, s * (W / 2 - .18));
+      var tire = cyl(M.rubber, R, dual ? .62 : .42, 0, 0, 0); tire.rotation.x = Math.PI / 2;
+      var rim = cyl(M.steel, R * .52, dual ? .66 : .46, 0, 0, 0); rim.rotation.x = Math.PI / 2;
+      var cap = cyl(M.darksteel, R * .22, dual ? .72 : .5, 0, 0, 0); cap.rotation.x = Math.PI / 2;
+      w.add(tire); w.add(rim); w.add(cap);
+      for (var i = 0; i < 5; i++) {
+        var sp = box(M.steel, R * .9, R * .14, .05, 0, 0, 0);
+        sp.rotation.x = Math.PI / 2; sp.rotation.y = i * Math.PI / 5;
+        sp.position.z = s * .01; w.add(sp);
+      }
+      g.add(w); wheels.push(w);
+    });
+  }
+
+  /* --- Zugmaschine (fährt nach +X) --- */
+  var cabX = 4.1;
+  g.add(box(M.darksteel, 11.4, .34, 1.0, -.6, .95, 0));                       /* Rahmen */
+  var cab = new THREE.Group(); cab.position.set(cabX, 0, 0); g.add(cab);
+  cab.add(box(M.orange, 2.9, 2.25, W, 0, 2.2, 0));                            /* Fahrerhaus */
+  cab.add(box(M.orange, 2.7, .55, W * .98, .05, 3.52, 0));                    /* Dachspoiler */
+  cab.add(box(M.glass, .16, 1.0, W * .9, 1.47, 2.68, 0));                     /* Frontscheibe */
+  cab.add(box(M.glass, 1.2, .78, .12, .2, 2.6, W / 2 + .005));
+  cab.add(box(M.glass, 1.2, .78, .12, .2, 2.6, -W / 2 - .005));
+  cab.add(box(M.dark, .45, .9, W * 1.02, 1.62, 1.35, 0));                     /* Kühlergrill */
+  cab.add(box(M.steel, .3, .28, W * 1.05, 1.7, .78, 0));                      /* Stoßstange */
+  [1, -1].forEach(function (s) {
+    cab.add(box(M.yellow, .22, .26, .4, 1.68, 1.02, s * (W / 2 - .3)));       /* Scheinwerfer */
+    cab.add(box(M.dark, .1, .42, .14, 1.3, 3.1, s * (W / 2 + .06)));          /* Spiegel */
+    cab.add(cyl(M.steel, .09, 1.9, -1.45, 1.9, s * (W / 2 - .12)));           /* Auspuff */
+  });
+  cab.add(box(M.yellow, 1.9, .1, .3, 0, 3.84, 0));                            /* Dachbalken */
+
+  /* --- Auflieger / Container, hinten offen (nach -X) --- */
+  var cont = new THREE.Group(); cont.position.set(-2.9, 0, 0); g.add(cont);
+  var CL = 8.0, CH = 2.85, CY = 1.3 + CH / 2;                                 /* Länge, Höhe, Mitte */
+  var wall = M.white, inner = M.concrete;
+  var floorMat = M.concrete2;
+  cont.add(box(floorMat, CL, .18, W, 0, 1.3, 0));                             /* Boden */
+  cont.add(box(wall, CL, .16, W, 0, CY + CH / 2, 0));                         /* Dach */
+  [1, -1].forEach(function (s) { cont.add(box(wall, CL, CH, .12, 0, CY, s * (W / 2 - .06))); });
+  cont.add(box(wall, .16, CH, W, CL / 2, CY, 0));                             /* Stirnwand vorn */
+  for (var i = -3; i <= 3; i++) {                                             /* Sicken innen */
+    [1, -1].forEach(function (s) { cont.add(box(inner, .1, CH * .92, .06, i * 1.05, CY, s * (W / 2 - .14))); });
+  }
+  var deco = (function () {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    var x = c.getContext('2d');
+    x.fillStyle = '#86827b'; x.fillRect(0, 0, 512, 128);
+    x.fillStyle = '#d8410f'; x.font = '800 86px Unbounded, sans-serif';
+    x.textBaseline = 'middle'; x.letterSpacing = '6px';
+    x.fillText('VIGA', 30, 70);
+    x.fillStyle = '#3a3733'; x.font = '500 22px monospace';
+    x.fillText('HOCH- UND ROHBAU', 36, 112);
+    var t = new THREE.CanvasTexture(c);
+    return new THREE.MeshStandardMaterial({ map: t, roughness: .6, metalness: .12, envMapIntensity: .42 });
+  })();
+  [1, -1].forEach(function (s2) {
+    var d2 = box(deco, CL * .62, CH * .5, .06, .6, CY - .15, s2 * (W / 2 + .02));
+    if (s2 < 0) d2.rotation.y = Math.PI;
+    cont.add(d2);
+  });
+  cont.add(box(M.orange, CL, .34, .1, 0, CY + CH / 2 - .5, W / 2 + .01));
+  cont.add(box(M.orange, CL, .34, .1, 0, CY + CH / 2 - .5, -W / 2 - .01));
+  cont.add(box(M.dark, CL * .9, .5, W * .92, .2, 1.1, 0));                    /* Unterfahrschutz */
+
+  /* Ladung: Stahlträger und Paletten, damit die Durchfahrt etwas zu sehen hat */
+  var load = new THREE.Group(); cont.add(load);
+  [-1, 1].forEach(function (s3) {
+    for (var b = 0; b < 3; b++) {
+      var bm = makeBeam(.34, .4, 5.6, M.orange);
+      bm.rotation.y = Math.PI / 2;
+      bm.position.set(-.6, 1.62 + b * .44, s3 * (W / 2 - .45));
+      load.add(bm);
+    }
+  });
+  for (var pl2 = 0; pl2 < 3; pl2++) {
+    load.add(box(M.concrete2, .9, .62, 1.0, CL / 2 - 1.2 - pl2 * 1.05, 1.72, 0));
+    load.add(box(M.dark, 1.0, .12, 1.1, CL / 2 - 1.2 - pl2 * 1.05, 1.44, 0));
+  }
+  cont.add(box(deco, .05, CH * .4, W * .6, CL / 2 - .1, CY + .15, 0).rotateY(Math.PI));
+
+  /* Türen, Scharnier an den Aussenkanten */
+  var doors = [1, -1].map(function (s) {
+    var h = new THREE.Group(); h.position.set(-CL / 2, CY, s * (W / 2 - .04)); cont.add(h);
+    var leaf = box(wall, .1, CH, W / 2 - .04, 0, 0, -s * (W / 4 - .02)); h.add(leaf);
+    h.add(box(M.darksteel, .14, CH * .8, .1, -.06, 0, -s * (W * .42)));
+    h.add(box(M.orange, .12, .3, W / 2 - .1, -.02, CH * .22, -s * (W / 4)));
+    return h;
+  });
+
+  axle(cabX + 1.0, false); axle(-4.2, true); axle(-5.5, true);
+  g.add(blob(14, 4.6, -.4, .02, 0));
+
+  return { group: g, wheels: wheels, doors: doors, cont: cont, R: R, rearX: -2.9 - CL / 2, contY: CY };
+}
+
+/* ============================================================
+   Baustelle & Turm – 640 Tage in einem Modell
+   ============================================================ */
+var TW = 8, TD = 7, FH = 1.68, FLOORS = 15, GY = .25;       /* Grundriss, Geschosshöhe, Anzahl */
+var SX = 16, SZ = 14;                                      /* halbe Baufeldgröße */
+
+/* Fassadentextur: Glas mit Pfosten und Riegeln */
+function facadeTex(cols, rows) {
+  var c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  var x = c.getContext('2d');
+  x.fillStyle = '#1b2430'; x.fillRect(0, 0, 128, 128);
+  var g = x.createLinearGradient(0, 0, 90, 128);
+  g.addColorStop(0, 'rgba(150,185,220,.3)'); g.addColorStop(.5, 'rgba(90,120,155,.08)'); g.addColorStop(1, 'rgba(180,200,225,.2)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  x.strokeStyle = '#8c8881'; x.lineWidth = 6;
+  x.strokeRect(0, 0, 128, 128);
+  x.lineWidth = 4;
+  x.beginPath(); x.moveTo(64, 0); x.lineTo(64, 128); x.moveTo(0, 86); x.lineTo(128, 86); x.stroke();
+  var t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(cols, rows);
+  return t;
+}
+
+function buildCity() {
+  var g = new THREE.Group();
+
+  /* --- Boden mit Loch für die Baugrube --- */
+  var sh = new THREE.Shape();
+  sh.moveTo(-70, -70); sh.lineTo(70, -70); sh.lineTo(70, 70); sh.lineTo(-70, 70); sh.closePath();
+  var hole = new THREE.Path();
+  var px = TW / 2 + 2.2, pz = TD / 2 + 2.2;
+  hole.moveTo(-px, -pz); hole.lineTo(-px, pz); hole.lineTo(px, pz); hole.lineTo(px, -pz); hole.closePath();
+  sh.holes.push(hole);
+  var ground = new THREE.Mesh(new THREE.ShapeBufferGeometry(sh), M.dirt);
+  ground.rotation.x = -Math.PI / 2; g.add(ground);
+
+  /* --- Baugrube --- */
+  var pit = new THREE.Group(); g.add(pit);
+  var PD = 3.6;
+  pit.add(box(M.dirt, px * 2, .4, pz * 2, 0, -PD, 0));
+  pit.add(box(M.dirt, .4, PD, pz * 2, -px, -PD / 2, 0));
+  pit.add(box(M.dirt, .4, PD, pz * 2, px, -PD / 2, 0));
+  pit.add(box(M.dirt, px * 2, PD, .4, 0, -PD / 2, -pz));
+  pit.add(box(M.dirt, px * 2, PD, .4, 0, -PD / 2, pz));
+  for (var i = 0; i < 16; i++) {                                   /* Verbauträger */
+    var u = i / 15;
+    pit.add(box(M.darksteel, .22, PD * .95, .22, -px + .3 + u * (px * 2 - .6), -PD / 2, pz - .3));
+  }
+
+  /* --- Straße, Gehweg, Nachbarschaft --- */
+  g.add(box(M.asphalt, 150, .3, 11, 0, -.14, SZ + 9));
+  g.add(box(M.concrete2, 150, .34, 4.2, 0, -.06, SZ + 2.4));
+  for (var m = -9; m <= 9; m++) g.add(box(M.white, 3.4, .04, .28, m * 7.2, .03, SZ + 9));
+  function neighbour(x, z, w, d, h, mat) {
+    var n = new THREE.Group(); n.position.set(x, 0, z); g.add(n);
+    n.add(box(mat, w, h, d, 0, h / 2, 0));
+    var tx = facadeTex(Math.round(w / 2.4), Math.round(h / 2.2));
+    var win = new THREE.MeshStandardMaterial({ map: tx, color: 0x55606d, metalness: .6, roughness: .28 });
+    n.add(box(win, w * 1.006, h * .86, d * 1.006, 0, h / 2 + h * .03, 0));
+    n.add(box(M.concrete2, w * 1.04, .4, d * 1.04, 0, h, 0));
+    return n;
+  }
+  neighbour(-SX - 9, -2, 15, 17, 13, M.concrete);
+  neighbour(SX + 11, -6, 16, 16, 17, M.concrete2);
+  neighbour(-SX - 16, -26, 20, 15, 10, M.concrete2);
+  neighbour(SX + 22, -24, 18, 18, 21, M.concrete);
+  neighbour(-6, -48, 26, 16, 24, M.concrete2);
+  neighbour(30, -52, 22, 16, 15, M.concrete);
+
+  /* --- Bauzaun --- */
+  var fence = new THREE.Group(); g.add(fence);
+  (function () {
+    var step = 2.6;
+    function run(x0, z0, x1, z1) {
+      var n = Math.round(Math.hypot(x1 - x0, z1 - z0) / step);
+      for (var i = 0; i < n; i++) {
+        var t0 = i / n, t1 = (i + .92) / n;
+        var ax = lerp(x0, x1, t0), az = lerp(z0, z1, t0);
+        var bx = lerp(x0, x1, t1), bz = lerp(z0, z1, t1);
+        var mx = (ax + bx) / 2, mz = (az + bz) / 2;
+        var pan = box(M.steel, Math.hypot(bx - ax, bz - az), 1.9, .07, mx, .98, mz);
+        pan.rotation.y = Math.atan2(bz - az, bx - ax) * -1;
+        if (Math.abs(x1 - x0) < .01) { pan.scale.set(.07, 1.9, Math.hypot(bz - az, bx - ax)); pan.rotation.y = 0; }
+        fence.add(pan);
+        fence.add(box(M.darksteel, .14, 2, .14, ax, 1, az));
+      }
+    }
+    run(-SX, SZ, SX, SZ); run(-SX, -SZ, SX, -SZ);
+    run(-SX, -SZ, -SX, SZ); run(SX, -SZ, SX, SZ);
+    for (var k = 0; k < 7; k++) fence.add(box(M.orange, 1.5, .9, .09, -SX + 2 + k * 4.6, 1.3, SZ + .12));
+  })();
+
+  /* --- Baubüro, Material, Bagger --- */
+  var site = new THREE.Group(); g.add(site);
+  function hut(x, z, y, col) {
+    var h = new THREE.Group(); h.position.set(x, y, z); site.add(h);
+    h.add(box(col, 6, 2.6, 2.8, 0, 1.3, 0));
+    h.add(box(M.darksteel, 6.2, .18, 3, 0, 2.6, 0));
+    for (var i = -2; i <= 2; i++) h.add(box(M.glass, .1, 1, .9, 3.02, 1.5, i * .9));
+    h.add(box(M.glass, 2.4, 1, .1, 0, 1.6, 1.42));
+    return h;
+  }
+  hut(-SX + 5, -SZ + 3.4, 0, M.white);
+  hut(-SX + 5, -SZ + 3.4, 2.78, M.orange);
+  for (var s1 = 0; s1 < 4; s1++) site.add(box(M.concrete2, 3.6, .5, 1.3, SX - 5, .25 + s1 * .52, -SZ + 3 + (s1 % 2) * 1.6));
+  for (var s2 = 0; s2 < 10; s2++) site.add(cyl(M.steel, .17, 5, SX - 11 + (s2 % 5) * .42, .2 + Math.floor(s2 / 5) * .38, -SZ + 7).rotateZ(Math.PI / 2));
+  site.add(blob(16, 10, -SX + 6, .03, -SZ + 4));
+
+  var digger = new THREE.Group(); digger.position.set(px + 3.2, .1, 2.4); digger.rotation.y = -1.9; digger.scale.setScalar(.82); g.add(digger);
+  digger.add(box(M.darksteel, 4.4, .9, 1.2, 0, .45, -1.1));
+  digger.add(box(M.darksteel, 4.4, .9, 1.2, 0, .45, 1.1));
+  digger.add(box(M.yellow, 3.2, 1.7, 2.6, -.3, 1.75, 0));
+  digger.add(box(M.glass, .12, 1, 1.4, 1.26, 2, .3));
+  var boom = new THREE.Group(); boom.position.set(1, 2.1, 0); digger.add(boom);
+  boom.add(strut(M.yellow, 0, 0, 0, 3.4, 2.1, 0, .5));
+  var arm = new THREE.Group(); arm.position.set(3.4, 2.1, 0); boom.add(arm);
+  arm.add(strut(M.yellow, 0, 0, 0, 2.3, -1.9, 0, .42));
+  arm.add(box(M.darksteel, 1.1, .9, 1.5, 2.6, -2.3, 0));
+  digger.add(blob(7, 5, 0, -.05, 0));
+
+  /* --- Fundament & Keller --- */
+  var base = new THREE.Group(); g.add(base);
+  base.add(box(M.concrete, TW + 1.6, .7, TD + 1.6, 0, -PD + .55, 0));
+  [[TW / 2 + .4, 0, .5, TD + 1.4], [-TW / 2 - .4, 0, .5, TD + 1.4],
+   [0, TD / 2 + .4, TW + 1.4, .5], [0, -TD / 2 - .4, TW + 1.4, .5]].forEach(function (w) {
+    base.add(box(M.concrete, w[2], PD, w[3], w[0], -PD / 2 + .3, w[1]));
+  });
+  base.add(box(M.concrete, TW + 1, .45, TD + 1, 0, GY - .22, 0));
+  var plaza = new THREE.Group(); g.add(plaza); plaza.visible = false;
+  plaza.add(box(M.plaza, px * 2 + .8, .5, pz * 2 + .8, 0, -.2, 0));
+  plaza.add(box(M.concrete2, TW + 2.4, .22, TD + 2.4, 0, .05, 0));
+
+  /* --- 15 Geschosse --- */
+  var floors = [];
+  var skinMat = [];
+  for (var f = 0; f < FLOORS; f++) {
+    var y0 = GY + f * FH;
+    var fr = new THREE.Group(); g.add(fr);
+    for (var cx = -1; cx <= 1; cx++) for (var cz = -1; cz <= 1; cz++)
+      fr.add(box(M.concrete, .42, FH, .42, cx * (TW / 2 - .5), y0 + FH / 2, cz * (TD / 2 - .5)));
+    fr.add(box(M.concrete, TW, .24, TD, 0, y0 + FH - .12, 0));
+    fr.scale.y = .001; fr.visible = false;
+
+    var sk = new THREE.Group(); g.add(sk);
+    var tex = facadeTex(5, 2);
+    var mat = new THREE.MeshStandardMaterial({
+      map: tex, color: 0x44515f, metalness: .72, roughness: .18,
+      transparent: true, opacity: 0, emissive: new THREE.Color(0xffc271), emissiveIntensity: 0
+    });
+    skinMat.push(mat);
+    sk.add(box(mat, TW + .12, FH - .3, .12, 0, y0 + FH / 2 - .1, TD / 2 + .06));
+    sk.add(box(mat, TW + .12, FH - .3, .12, 0, y0 + FH / 2 - .1, -TD / 2 - .06));
+    var side = mat.clone(); side.map = facadeTex(4, 2); skinMat.push(side);
+    sk.add(box(side, .12, FH - .3, TD + .12, TW / 2 + .06, y0 + FH / 2 - .1, 0));
+    sk.add(box(side, .12, FH - .3, TD + .12, -TW / 2 - .06, y0 + FH / 2 - .1, 0));
+    var band = new THREE.MeshStandardMaterial({ color: 0x615d56, roughness: .75, metalness: .08, transparent: true, opacity: 0, envMapIntensity: .4 });
+    skinMat.push(band);
+    sk.add(box(band, TW + .34, .34, TD + .34, 0, y0 + FH - .12, 0));
+    sk.visible = false;
+    floors.push({ frame: fr, skin: sk, mats: [mat, side, band], y0: y0 });
+  }
+
+  /* --- Dachaufbau --- */
+  var roof = new THREE.Group(); g.add(roof);
+  var ry = GY + FLOORS * FH;
+  roof.add(box(M.concrete2, 4.2, 1.5, 3.6, -1.4, ry + .75, -1.2));
+  roof.add(box(M.darksteel, 2.4, .9, 2.2, 2.2, ry + .45, 1.4));
+  roof.add(box(M.steel, .3, 3.4, .3, 3.4, ry + 1.7, -2.4));
+  roof.add(box(M.concrete2, TW + .5, .55, TD + .5, 0, ry + .27, 0));
+  roof.visible = false;
+
+  /* --- Begrünung & Autos zum Schluss --- */
+  var done = new THREE.Group(); g.add(done); done.visible = false;
+  function tree(x, z, h) {
+    var t = new THREE.Group(); t.position.set(x, 0, z); done.add(t);
+    t.add(cyl(new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), .17, h * .55, 0, h * .28, 0));
+    var cr = new THREE.MeshStandardMaterial({ color: 0x4f7a3f, roughness: .95 });
+    t.add(new THREE.Mesh(new THREE.IcosahedronBufferGeometry(h * .36, 0), cr).translateY(h * .72));
+    t.add(blob(h * 1.1, h * 1.1, 0, .04, 0));
+  }
+  [-15, -8, 1, 9, 17].forEach(function (x, i) { tree(x, SZ + 4.4, 3.1 + (i % 2) * .5); });
+  function car(x, col, dir) {
+    var c = new THREE.Group(); c.position.set(x, 0, SZ + 7 + (dir > 0 ? 2.4 : -1.2)); done.add(c);
+    var mat = new THREE.MeshStandardMaterial({ color: col, metalness: .7, roughness: .3 });
+    c.add(box(mat, 4.3, .85, 1.85, 0, .72, 0));
+    c.add(box(M.glass, 2.3, .62, 1.7, -.2, 1.42, 0));
+    [[1.5, .82], [1.5, -.82], [-1.4, .82], [-1.4, -.82]].forEach(function (w) {
+      var t2 = cyl(M.rubber, .36, .28, w[0], .36, w[1]); t2.rotation.x = Math.PI / 2; c.add(t2);
+    });
+    c.add(blob(5.5, 3, 0, .03, 0));
+  }
+  car(-16, 0xb8402f, 1); car(10, 0x2b3a52, -1); car(26, 0xdcd8d0, 1);
+
+  /* --- Etagen-Trefferflächen für den Picker --- */
+  var picks = [];
+  var pickMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+  for (var q = 0; q < FLOORS; q++) {
+    var pl = new THREE.Mesh(new THREE.PlaneBufferGeometry(TW + 1.2, FH * .96), pickMat);
+    pl.position.set(0, GY + q * FH + FH / 2, TD / 2 + .9);
+    pl.userData.floor = q; picks.push(pl); g.add(pl);
+  }
+  var hl = box(new THREE.MeshBasicMaterial({ color: 0xffd400, transparent: true, opacity: .16, depthWrite: false }),
+    TW + .55, FH - .18, TD + .55, 0, 0, 0);
+  hl.visible = false; g.add(hl);
+  var hlEdge = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxBufferGeometry(TW + .6, FH - .16, TD + .6)),
+    new THREE.LineBasicMaterial({ color: 0xffd400 }));
+  hlEdge.visible = false; g.add(hlEdge);
+
+  /* --- Kran auf der Baustelle --- */
+  var crane = buildCrane({ segH: 2.4, a: .78, segs: 11, jibLen: 20, cjLen: 7 });
+  crane.group.position.set(TW / 2 + 6.5, 0, -TD / 2 - 5);
+  crane.group.rotation.y = -.35;
+  g.add(crane.group);
+
+  return {
+    group: g, pit: pit, base: base, plaza: plaza, floors: floors, roof: roof, fence: fence,
+    site: site, digger: digger, done: done, crane: crane, picks: picks,
+    hl: hl, hlEdge: hlEdge, ground: ground, PD: PD,
+    /* Zustand des Modells für einen bestimmten Bautag setzen */
+    setDay: function (d) {
+      var dig  = span(d, 8, 130);
+      var fund = span(d, 120, 265);
+      var fram = span(d, 255, 495);
+      var skin = span(d, 400, 612);
+      var fin  = span(d, 596, 638);
+
+      pit.visible = d > 6 && d < 420;
+      pit.scale.y = Math.max(.02, dig);
+      plaza.visible = d > 300;
+      ground.material = d > 600 ? M.plaza : M.dirt;
+
+      base.visible = fund > .01;
+      base.scale.y = Math.max(.02, fund);
+      base.position.y = -PD * (1 - fund) * .25;
+
+      var nFrame = fram * FLOORS, nSkin = skin * FLOORS;
+      for (var i = 0; i < FLOORS; i++) {
+        var fv = clamp(nFrame - i, 0, 1), sv = clamp(nSkin - i, 0, 1);
+        var fl = floors[i];
+        fl.frame.visible = fv > .02;
+        fl.frame.scale.y = fv > .02 ? smooth(fv) : .001;
+        fl.skin.visible = sv > .02;
+        for (var k = 0; k < fl.mats.length; k++) {
+          var mt = fl.mats[k];
+          mt.opacity = sv;
+          mt.emissiveIntensity = fin * .07;
+          var tr = sv < .995;                      /* fertige Flächen opak zeichnen: deutlich billiger */
+          if (mt.transparent !== tr) { mt.transparent = tr; mt.needsUpdate = true; }
+        }
+      }
+      roof.visible = skin > .97;
+
+      digger.visible = d < 215;
+      digger.position.y = .1 - Math.max(0, span(d, 40, 200)) * 1.4;
+      site.visible = d < 625;
+      fence.visible = d < 622;
+      fence.children.forEach(function (c) { c.visible = true; });
+
+      crane.group.visible = d > 232 && d < 624;
+      crane.setHeight(clamp(2 + fram * 10.5, 2, 11));
+      crane.setTrolley(.38 + .4 * Math.sin(d * .021));
+      crane.setCable(clamp(GY + nFrame * FH, 2, 26) * -1 + (crane.topY() + 4));
+      crane.group.rotation.y = -.35 + Math.sin(d * .013) * .5;
+
+      done.visible = fin > .05;
+      done.scale.setScalar(Math.max(.05, smooth(fin)));
+
+      for (var q = 0; q < FLOORS; q++) picks[q].visible = skin > .99;
+    }
+  };
+}
+
+/* ============================================================
+   Szene 1 · Hero: der Kran hebt das I aus dem Schriftzug
+   ============================================================ */
+var BEAM_Z = -3, CAM_Z = 12;
+var gHero = new THREE.Group(); scene.add(gHero);
+var heroCrane = buildCrane({ segH: 1, a: .42, segs: 9, jibLen: 10, cjLen: 3.4 });
+gHero.add(heroCrane.group);
+var beam = makeBeam(1, 1, 1, M.orange); gHero.add(beam);
+var HL = { restX: 0, restY: 0, w: 1, h: 1 };
+
+/* Glyph-Maße der Wortmarke messen, damit der Träger exakt ins Logo passt */
+function measureMark() {
+  var gap = $('#gap'), ltr = $('.mark .ltr');
+  var gr = gap.getBoundingClientRect(), lr = ltr.getBoundingClientRect();
+  var fs = parseFloat(getComputedStyle(ltr).fontSize) || 100;
+  var capTop = lr.top + lr.height * .12, capBot = lr.bottom - lr.height * .1;
+  try {
+    var cv = document.createElement('canvas').getContext('2d');
+    cv.font = '800 ' + fs + 'px Unbounded, sans-serif';
+    var m = cv.measureText('VGA');
+    if (m.fontBoundingBoxAscent && m.actualBoundingBoxAscent) {
+      var content = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
+      var base = lr.top + (lr.height - content) / 2 + m.fontBoundingBoxAscent;
+      capTop = base - m.actualBoundingBoxAscent;
+      capBot = base + (m.actualBoundingBoxDescent || 0);
+    }
+  } catch (e) {}
+  return { cx: gr.left + gr.width / 2, top: capTop, bot: capBot, w: gr.width };
+}
+
+var VW = 0, VH = 0, PX2W = 1;
+function layoutHero() {
+  var dist = CAM_Z - BEAM_Z;
+  VH = 2 * Math.tan(cam.fov * Math.PI / 360) * dist;
+  VW = VH * (innerWidth / innerHeight);
+  PX2W = VH / innerHeight;
+
+  var mk = measureMark();
+  var h = (mk.bot - mk.top) * PX2W;
+  var w = mk.w * PX2W * .84;
+  HL.restX = (mk.cx / innerWidth - .5) * VW;
+  HL.restY = -(((mk.top + mk.bot) / 2) / innerHeight - .5) * VH;
+  HL.w = w; HL.h = h;
+
+  beam.geometry.dispose();
+  var nb = makeBeam(w, h, w * .9, M.orange);
+  beam.geometry = nb.geometry;
+
+  /* Kran rechts aufstellen, Ausleger reicht über den Schriftzug */
+  var hh = VH / 2, hw = VW / 2;
+  var mastX = hw * (MOBILE ? 1.2 : 1.0);
+  var baseY = -hh * 1.35;
+  var mastH = hh * 1.92;
+  var segs = 9, segH = mastH / segs, a = segH * .44;
+  gHero.remove(heroCrane.group);
+  heroCrane = buildCrane({
+    segH: segH, a: a, segs: segs,
+    jibLen: Math.max(5, (mastX - HL.restX) + hw * .5),
+    cjLen: mastH * .3
+  });
+  heroCrane.group.position.set(mastX, baseY, BEAM_Z);
+  heroCrane.setHeight(segs);
+  gHero.add(heroCrane.group);
+  beam.position.set(HL.restX, HL.restY, BEAM_Z);
+}
+
+var _v = new THREE.Vector3();
+function cableTopY() { return heroCrane.trolley.getWorldPosition(_v).y - heroCrane.ah * .5; }
+
+function drawHero(p, t) {
+  var cat = cableTopY();
+  /* Laufkatze steht über dem Träger, bis der Kran abdreht */
+  heroCrane.setTrolley(clamp((heroCrane.group.position.x - HL.restX) / heroCrane.jibLen, .05, .95));
+
+  var rise  = smooth(span(p, .17, .66));            /* Hub */
+  var turn  = smooth(span(p, .34, .70));            /* Träger legt sich quer */
+  var slewP = smooth(span(p, .66, 1));              /* Kran dreht ab */
+
+  var topY = Math.max(HL.restY + VH * .12, cat - HL.h * .95);
+  var by = lerp(HL.restY, topY, rise);
+  var bx = HL.restX + slewP * VW * .34;
+  beam.position.set(bx, by, BEAM_Z);
+  beam.rotation.z = -turn * 1.37;
+  beam.rotation.y = turn * .22 + Math.sin(t * .6) * .04;
+
+  /* Seil folgt dem Haken: kurz → lang, mit leichtem Pendeln */
+  var hookY = by + HL.h * .5 * Math.cos(turn * 1.37) + HL.h * .34;
+  var len = lerp(HL.h * .12, cat - hookY, smooth(span(p, 0, .17)));
+  if (p >= .17) len = cat - hookY;
+  heroCrane.setCable(Math.max(.1, len));
+  heroCrane.hook.rotation.z = Math.sin(t * 2) * .03 * (1 - slewP * .6);
+  beam.rotation.z += Math.sin(t * 2) * .03 * (p > .17 ? 1 : 0);
+  heroCrane.slew.rotation.y = slewP * -.55;
+
+  var cy = rise * VH * .07;
+  cam.position.set(Math.sin(t * .25) * .22 + mx * .3, cy, CAM_Z);
+  cam.lookAt(0, cy, BEAM_Z);
+  $('#liftnote').classList.toggle('on', p > .2 && p < .92);
+}
+
+/* ============================================================
+   Szene 2+3 · Sattelzug und Portal
+   ============================================================ */
+var gTruck = new THREE.Group(); scene.add(gTruck);
+var truck = buildTruck(); gTruck.add(truck.group);
+gTruck.add(box(M.asphalt, 460, .3, 46, 0, -.16, -8));
+gTruck.add(box(M.concrete2, 460, .4, 5, 0, -.06, 15.6));
+gTruck.add(box(M.darksteel, 460, .12, .4, 0, .06, 13.1));
+var dashes = new THREE.Group(); gTruck.add(dashes);
+for (var i = 0; i < 46; i++) dashes.add(box(M.white, 4.4, .04, .34, i * 9, .02, -8.6));
+var props = new THREE.Group(); gTruck.add(props);
+for (var i2 = 0; i2 < 20; i2++) {
+  var kind = i2 % 4;
+  var o = new THREE.Group(); o.position.set(i2 * 21, 0, kind === 1 ? 19 : 15.5);
+  if (kind === 1) {
+    o.add(cyl(M.steel, .2, 9, 0, 4.5, 0)); o.add(box(M.steel, 2.2, .22, .22, -1, 8.9, 0));
+    o.add(box(M.yellow, .5, .3, .9, -2, 8.8, 0));
+  } else if (kind === 2) {
+    o.add(cyl(new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), .3, 4, 0, 2, 0));
+    o.add(new THREE.Mesh(new THREE.IcosahedronBufferGeometry(2.6, 0),
+      new THREE.MeshStandardMaterial({ color: 0x46703a, roughness: 1 })).translateY(5.4));
+  } else if (kind === 3) {
+    o.add(box(M.concrete2, 6, 7, 6, 0, 3.5, 6));
+    o.add(box(M.glass, 5.6, 4.6, .2, 0, 3.6, 3));
+  } else {
+    o.add(box(M.darksteel, .3, 2.4, .3, 0, 1.2, 0));
+    o.add(box(M.white, 2.2, 1.3, .12, 0, 3, 0));
+    o.add(box(M.orange, 1.9, .34, .14, 0, 3.3, .02));
+  }
+  props.add(o);
+}
+var PROP_SPAN = 20 * 21, DASH_SPAN = 46 * 9;
+
+function drawTruck(p, t, bandAspect) {
+  var dist = p * 300;
+  truck.wheels.forEach(function (w) { w.rotation.z = -dist / truck.R; });
+  dashes.position.x = -(dist % DASH_SPAN) - DASH_SPAN / 2;
+  props.position.x  = -(dist * .92 % PROP_SPAN) - PROP_SPAN / 2;
+  truck.group.position.y = Math.sin(t * 7.3) * .022 + Math.sin(t * 3.1) * .015;
+  truck.group.rotation.z = Math.sin(t * 4.6) * .0035;
+  truck.doors.forEach(function (d, i) { d.rotation.y = 0; });
+  cam.aspect = bandAspect;
+  cam.position.set(.9 + mx * .5, 2.6, 11.5);
+  cam.lookAt(-.5, 2.0, 0);
+}
+
+function drawPortal(p, t) {
+  var dist = 300 + p * 120;
+  truck.wheels.forEach(function (w) { w.rotation.z = -dist / truck.R * (1 - smooth(span(p, 0, .25))); });
+  dashes.position.x = -(dist % DASH_SPAN) - DASH_SPAN / 2;
+  props.position.x  = -(dist * .92 % PROP_SPAN) - PROP_SPAN / 2;
+
+  var open = smooth(span(p, .2, .52)) * 1.9199;          /* 110° */
+  truck.doors.forEach(function (d, i) { d.rotation.y = (i === 0 ? 1 : -1) * open; });
+
+  var arc = smooth(span(p, 0, .34));
+  var push = smooth(span(p, .46, .96));
+  var rx = truck.rearX;
+  var sx = .9, sy = 2.6, sz = 11.5;
+  var ex = rx - 10, ey = truck.contY + .35, ez = 0;
+  var cx = lerp(sx, ex, arc) - Math.sin(arc * Math.PI) * 7;
+  var cz = lerp(sz, ez, arc);
+  var px2 = lerp(cx, rx + 7.4, push);
+  var pz2 = lerp(cz, 0, push);
+  cam.position.set(px2, lerp(lerp(sy, ey, arc), truck.contY, push), pz2);
+  cam.lookAt(lerp(-.5, rx + 4, arc), lerp(2.0, truck.contY, arc), 0);
+  truck.group.position.y = Math.sin(t * 7.3) * .022 * (1 - arc);
+
+  $('#portaltxt').classList.toggle('on', p > .02 && p < .30);
+  $('#doorhint').style.opacity = (p > .18 && p < .6) ? .7 : 0;
+  $('#fade').style.opacity = Math.max(span(p, .62, .95) * .88, span(p, .9, .99));
+}
+
+/* ============================================================
+   Szene 4+5 · Zeitraffer und Etagen
+   ============================================================ */
+var city = buildCity(); scene.add(city.group);
+var ANG = .62;
+var CAM_A = { px: Math.sin(ANG) * 55, py: 11.5, pz: Math.cos(ANG) * 55, ly: 11.5 };
+var CAM_B = { px: Math.sin(ANG) * 50, py: 12.5, pz: Math.cos(ANG) * 50, ly: 12.5 };
+
+var PHASE_TXT = [
+  [1,   'Das Baufeld.', 'Zaun steht, Bagger läuft, 11.000 m³ Aushub gehen raus. Ab hier zählt jeder Tag.'],
+  [130, 'Die Gründung.', 'Bodenplatte, Keller, weiße Wanne. Was man später nie wieder sieht, entscheidet über alles.'],
+  [280, 'Der Rohbau wächst.', 'Alle sechs Tage eine Etage. Der Kran wächst mit dem Haus – Stockwerk für Stockwerk.'],
+  [460, 'Die Hülle schließt.', 'Fassade, Fenster, Dach. Ab jetzt wird es drinnen trocken und warm.'],
+  [600, 'Schlüsselübergabe.', 'Zaun weg, Bäume rein, Licht an. Aus einer Brache ist eine Adresse geworden.']
+];
+var lastPhase = -1;
+function setGrowText(d) {
+  var idx = 0;
+  for (var i = 0; i < PHASE_TXT.length; i++) if (d >= PHASE_TXT[i][0]) idx = i;
+  if (idx === lastPhase) return;
+  lastPhase = idx;
+  var el = $('#growtxt');
+  el.style.opacity = 0;
+  setTimeout(function () {
+    $('#growh').textContent = PHASE_TXT[idx][1];
+    $('#growp').textContent = PHASE_TXT[idx][2];
+    el.style.opacity = 1;
+  }, 180);
+}
+$('#growtxt').style.transition = 'opacity .32s';
+
+var phaseLis = $$('#phases li');
+function drawGrow(p, t) {
+  var d = Math.round(1 + p * 639);
+  city.setDay(d);
+  $('#day').textContent = String(d).padStart(3, '0');
+  setGrowText(d);
+  phaseLis.forEach(function (li) {
+    var pd = +li.dataset.day, next = li.nextElementSibling ? +li.nextElementSibling.dataset.day : 1e9;
+    li.classList.toggle('on', d >= pd && d < next);
+    li.classList.toggle('done', d >= next);
+  });
+  var k = smooth(span(p, .88, 1));
+  cam.position.set(lerp(CAM_A.px, CAM_B.px, k) + mx * 1.1, lerp(CAM_A.py, CAM_B.py, k) + my * .7, lerp(CAM_A.pz, CAM_B.pz, k));
+  cam.lookAt(0, lerp(CAM_A.ly, CAM_B.ly, k), 0);
+  $('#fade').style.opacity = 1 - span(p, 0, .05);
+}
+
+function drawFloors(p, t) {
+  city.setDay(640);
+  var ang = ANG - p * .34, r = lerp(50, 44, smooth(p));
+  cam.position.set(Math.sin(ang) * r + mx * 1.4, lerp(12.5, 16, p) + my * .9, Math.cos(ang) * r);
+  cam.lookAt(0, lerp(12.5, 14, p), 0);
+}
+
+/* ============================================================
+   Etagen-Picker
+   ============================================================ */
+var FLOOR_DATA = [];
+(function () {
+  for (var i = 0; i < FLOORS; i++) {
+    var d;
+    if (i === 0)        d = ['Foyer & Gewerbe', 'Doppelt hohe Eingangshalle, Concierge und zwei Ladenflächen direkt zur Straße.', ['620 m²', '2 Einheiten']];
+    else if (i <= 3)    d = ['Büroflächen', 'Stützenfreie Grundrisse, 2,95 m lichte Höhe, frei teilbar ab 180 m².', ['540 m²', 'ab 180 m² teilbar']];
+    else if (i <= 10)   d = ['Wohnungen', 'Vier Wohnungen pro Etage, jede mit Loggia nach Süden und Blick über die Dächer.', ['4 Wohnungen', '62 – 118 m²']];
+    else if (i <= 13)   d = ['Maisonette', 'Zweigeschossige Wohnungen mit innenliegender Treppe und umlaufender Terrasse.', ['2 Wohnungen', '148 – 171 m²']];
+    else                d = ['Dachgarten & Technik', 'Gemeinschaftsdach mit Hochbeeten, darunter Lüftung, Wärmepumpe und Photovoltaik.', ['410 m²', 'für alle Bewohner']];
+    FLOOR_DATA.push({ t: d[0], p: d[1], s: d[2].concat([(i * 3.2).toFixed(1).replace('.', ',') + ' m über Grund']) });
+  }
+})();
+
+var ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), hover = -1, mx = 0, my = 0;
+var canvasEl = $('#stage'), lvlEl = $('#lvl'), sheetEl = $('#sheet');
+var pickOn = false, lastPointer = { x: 0, y: 0 };
+
+function setHover(i) {
+  if (i === hover) return;
+  hover = i;
+  var on = i >= 0;
+  city.hl.visible = on; city.hlEdge.visible = on;
+  lvlEl.classList.toggle('on', on);
+  canvasEl.style.cursor = on ? 'pointer' : 'crosshair';
+  if (on) {
+    var y = GY + i * FH + FH / 2;
+    city.hl.position.y = y; city.hlEdge.position.y = y;
+    lvlEl.textContent = 'LEVEL ' + String(i + 1).padStart(2, '0');
+  }
+}
+function pick(e) {
+  if (!pickOn) return;
+  lastPointer.x = e.clientX; lastPointer.y = e.clientY;
+  lvlEl.style.left = e.clientX + 'px';
+  lvlEl.style.top = (e.clientY - 34) + 'px';
+  ptr.x = (e.clientX / innerWidth) * 2 - 1;
+  ptr.y = -(e.clientY / innerHeight) * 2 + 1;
+  ray.setFromCamera(ptr, cam);
+  var hit = ray.intersectObjects(city.picks, false);
+  setHover(hit.length ? hit[0].object.userData.floor : -1);
+}
+function openSheet(i) {
+  $('#sh-n').textContent = String(i + 1).padStart(2, '0');
+  $('#sh-t').textContent = FLOOR_DATA[i].t;
+  $('#sh-p').textContent = FLOOR_DATA[i].p;
+  $('#sh-s').innerHTML = FLOOR_DATA[i].s.map(function (x) { return '<span><b>' + x + '</b></span>'; }).join('');
+  sheetEl.classList.add('on');
+}
+var downAt = null;
+canvasEl.addEventListener('pointermove', pick);
+canvasEl.addEventListener('pointerdown', function (e) {
+  downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (COARSE) return;                       /* Maus: sofort */
+  pick(e); if (hover >= 0) openSheet(hover);
+});
+canvasEl.addEventListener('pointerup', function (e) {
+  if (!COARSE || !downAt) return;           /* Touch: nur bei echtem Tippen */
+  var moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
+  if (moved < 14 && performance.now() - downAt.t < 650) {
+    pick(e);
+    if (hover >= 0) { openSheet(hover); setTimeout(function () { setHover(-1); }, 1400); }
+  }
+  downAt = null;
+});
+$('#sh-x').addEventListener('click', function () { sheetEl.classList.remove('on'); });
+addEventListener('keydown', function (e) { if (e.key === 'Escape') sheetEl.classList.remove('on'); });
+
+/* ============================================================
+   Zeiger-Parallaxe
+   ============================================================ */
+addEventListener('pointermove', function (e) {
+  mx = (e.clientX / innerWidth - .5) * 2;
+  my = -(e.clientY / innerHeight - .5) * 2;
+}, { passive: true });
+
+/* ============================================================
+   Kapitelsteuerung und Render-Schleife
+   ============================================================ */
+var CHAPTERS = [
+  { el: secHero,   name: 'hero'   },
+  { el: secTruck,  name: 'truck'  },
+  { el: secPortal, name: 'portal' },
+  { el: secGrow,   name: 'grow'   },
+  { el: secFloors, name: 'floors' }
+];
+function activeChapter() {
+  var mid = innerHeight * .5;
+  for (var i = 0; i < CHAPTERS.length; i++) {
+    var r = CHAPTERS[i].el.getBoundingClientRect();
+    if (r.top <= mid && r.bottom >= mid) return { name: CHAPTERS[i].name, p: prog(CHAPTERS[i].el) };
+  }
+  return null;
+}
+
+var trackEl = $('#track'), loadbarEl = $('#loadbar'), loadtxtEl = $('#loadtxt');
+var W = 0, H = 0, hidden = false, lastName = '';
+document.addEventListener('visibilitychange', function () { hidden = document.hidden; });
+
+function resize() {
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false);
+  cam.aspect = W / H; cam.updateProjectionMatrix();
+  layoutHero();
+}
+
+function frame(ms) {
+  requestAnimationFrame(frame);
+  if (hidden) return;
+  var t = RM ? 0 : ms / 1000;
+  var a = activeChapter();
+
+  if (!a) {
+    if (canvasEl.style.opacity !== '0') { canvasEl.style.opacity = 0; canvasEl.classList.remove('pick'); pickOn = false; }
+    return;
+  }
+  if (canvasEl.style.opacity !== '1') canvasEl.style.opacity = 1;
+
+  gHero.visible  = a.name === 'hero';
+  gTruck.visible = a.name === 'truck' || a.name === 'portal';
+  city.group.visible = a.name === 'grow' || a.name === 'floors';
+
+  pickOn = a.name === 'floors';
+  canvasEl.classList.toggle('pick', pickOn);
+  if (!pickOn && hover >= 0) setHover(-1);
+  if (a.name !== 'portal' && a.name !== 'grow') $('#fade').style.opacity = 0;
+  if (a.name !== lastName) {
+    lastName = a.name;
+    if (a.name !== 'floors') sheetEl.classList.remove('on');
+  }
+
+  /* Split-Screen: nur das obere Band zeichnen */
+  var bandF = 1;
+  if (a.name === 'truck')  bandF = .46;
+  if (a.name === 'portal') bandF = lerp(.46, 1, smooth(span(a.p, 0, .16)));
+  var bandPx = Math.max(60, Math.round(H * bandF));
+  if (bandF < .999) {
+    renderer.setScissorTest(true);
+    renderer.setViewport(0, H - bandPx, W, bandPx);
+    renderer.setScissor(0, H - bandPx, W, bandPx);
+    cam.aspect = W / bandPx;
+  } else {
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, W, H);
+    cam.aspect = W / H;
+  }
+
+  if (a.name === 'hero')   drawHero(a.p, t);
+  if (a.name === 'truck')  drawTruck(a.p, t, W / bandPx);
+  if (a.name === 'portal') drawPortal(a.p, t);
+  if (a.name === 'grow')   drawGrow(a.p, t);
+  if (a.name === 'floors') { drawFloors(a.p, t); if (hover >= 0) pick({ clientX: lastPointer.x, clientY: lastPointer.y }); }
+
+  cam.updateProjectionMatrix();
+  renderer.render(scene, cam);
+}
+
+/* Inhalt der unteren Hälfte fährt seitwärts: translateX = -p · (Spurbreite − 100vw) */
+function onScroll() {
+  var r = secTruck.getBoundingClientRect();
+  if (r.top < innerHeight && r.bottom > 0) {
+    var p = prog(secTruck);
+    var over = Math.max(0, trackEl.scrollWidth - innerWidth);
+    trackEl.style.transform = 'translate3d(' + (-span(p, .05, 1) * over).toFixed(1) + 'px,-50%,0)';
+    loadbarEl.style.width = (p * 100).toFixed(1) + '%';
+    loadtxtEl.textContent = 'LADUNG ' + Math.round(p * 100) + ' %';
+  }
+}
+addEventListener('scroll', onScroll, { passive: true });
+addEventListener('resize', function () { resize(); onScroll(); });
+
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+resize(); onScroll();
+requestAnimationFrame(frame);
+
+} /* Ende WebGL */
+})();
+</script>
+</body>
+</html>
