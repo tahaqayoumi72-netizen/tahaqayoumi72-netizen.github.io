@@ -37,13 +37,17 @@ img{max-width:100%}
 
 /* ---------- blaupausen-raster im hintergrund ---------- */
 body::before{
-  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.88;
   background:
-    linear-gradient(rgba(233,230,224,.045) 1px,transparent 1px) 0 0/100% 48px,
-    linear-gradient(90deg,rgba(233,230,224,.045) 1px,transparent 1px) 0 0/48px 100%,
-    radial-gradient(120% 80% at 50% 0%,#1a1d24 0%,var(--ink) 60%);
+    linear-gradient(rgba(233,230,224,.026) 1px,transparent 1px) 0 0/100% 48px,
+    linear-gradient(90deg,rgba(233,230,224,.026) 1px,transparent 1px) 0 0/48px 100%,
+    /* Daemmerung hinter allem: so faellt die Buehne beim Szenenwechsel
+       nicht in ein schwarzes Loch, sondern in denselben Abendhimmel */
+    radial-gradient(118% 62% at 74% 94%,rgba(255,142,58,.22) 0%,rgba(150,70,40,.08) 34%,rgba(12,13,16,0) 66%),
+    radial-gradient(130% 86% at 60% 104%,rgba(104,76,126,.2) 0%,rgba(12,13,16,0) 58%),
+    linear-gradient(180deg,#070810 0%,#0b0d17 48%,#14111b 78%,#1b1318 100%);
 }
-#stage{position:fixed;inset:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none;transition:opacity .45s}
+#stage{position:fixed;inset:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none;will-change:transform,opacity}
 #stage.pick{pointer-events:auto;cursor:crosshair}
 main{position:relative}
 .above{position:relative;z-index:3}
@@ -1767,11 +1771,24 @@ function drawHero(p, t) {
    ============================================================ */
 var gTruck = new THREE.Group(); scene.add(gTruck);
 var truck = buildTruck(); gTruck.add(truck.group);
-gTruck.add(box(M.asphalt, 460, .3, 46, 0, -.16, -8));
+
+/* Eigene Fahrbahn mit eigenen Texturen: nur so kann die Strasse unter dem
+   LKW durchlaufen. Vorher bewegten sich bloss die Mittelstreifen – der
+   Boden stand still, und genau daran sieht man, dass niemand faehrt. */
+var roadMat = M.asphalt.clone();
+['map', 'roughnessMap', 'normalMap'].forEach(function (k) {
+  if (roadMat[k]) { roadMat[k] = roadMat[k].clone(); roadMat[k].needsUpdate = true; }
+});
+roadMat.userData = M.asphalt.userData;
+var ROAD_UV = (M.asphalt.userData && M.asphalt.userData.uv) || .22;
+gTruck.add(box(roadMat, 460, .3, 46, 0, -.16, -8));
 gTruck.add(box(M.concrete2, 460, .4, 5, 0, -.06, 15.6));
 gTruck.add(box(M.darksteel, 460, .12, .4, 0, .06, 13.1));
 var dashes = new THREE.Group(); gTruck.add(dashes);
-for (var i = 0; i < 46; i++) dashes.add(box(M.white, 4.4, .04, .34, i * 9, .02, -8.6));
+for (var i = 0; i < 46; i++) {
+  dashes.add(box(M.white, 4.4, .04, .34, i * 9, .02, -8.6));   /* Mittelstreifen */
+  dashes.add(box(M.white, 3.0, .04, .26, i * 9 + 4.5, .02, 3.4)); /* Linie nah an der Kamera */
+}
 var props = new THREE.Group(); gTruck.add(props);
 for (var i2 = 0; i2 < 20; i2++) {
   var kind = i2 % 4;
@@ -1795,24 +1812,35 @@ for (var i2 = 0; i2 < 20; i2++) {
 }
 var PROP_SPAN = 20 * 21, DASH_SPAN = 46 * 9;
 
+/* Fahrbahn, Streifen und Strassenrand um dist Meter zurueckschieben */
+function rollRoad(dist) {
+  dashes.position.x = -(dist % DASH_SPAN) - DASH_SPAN / 2;
+  props.position.x  = -(dist * .92 % PROP_SPAN) - PROP_SPAN / 2;
+  var o = -dist * ROAD_UV;
+  ['map', 'roughnessMap', 'normalMap'].forEach(function (k) {
+    if (roadMat[k]) roadMat[k].offset.x = o;
+  });
+}
+
 function drawTruck(p, t, bandAspect) {
   var dist = p * 300;
   truck.wheels.forEach(function (w) { w.rotation.z = -dist / truck.R; });
-  dashes.position.x = -(dist % DASH_SPAN) - DASH_SPAN / 2;
-  props.position.x  = -(dist * .92 % PROP_SPAN) - PROP_SPAN / 2;
-  truck.group.position.y = Math.sin(t * 7.3) * .022 + Math.sin(t * 3.1) * .015;
-  truck.group.rotation.z = Math.sin(t * 4.6) * .0035;
+  rollRoad(dist);
+  /* Fahrwerk: schnelles Zittern von der Fahrbahn, langsames Wanken der Federn */
+  truck.group.position.y = Math.sin(t * 17.3) * .012 + Math.sin(t * 6.1) * .022;
+  truck.group.rotation.z = Math.sin(t * 4.6) * .0045 + Math.sin(t * 11.2) * .0015;
+  truck.group.position.x = Math.sin(t * 1.3) * .06;
   truck.doors.forEach(function (d, i) { d.rotation.y = 0; });
   cam.aspect = bandAspect;
-  cam.position.set(.9 + mx * .5, 2.6, 11.5);
-  cam.lookAt(-.5, 2.0, 0);
+  /* Die Kamera faehrt mit: leichtes Versetzen, als haenge sie am Begleitfahrzeug */
+  cam.position.set(.9 + mx * .5 + Math.sin(t * .9) * .14, 2.6 + Math.sin(t * 2.3) * .018, 11.5);
+  cam.lookAt(-.5 + Math.sin(t * .7) * .06, 2.0, 0);
 }
 
 function drawPortal(p, t) {
-  var dist = 300 + p * 120;
-  truck.wheels.forEach(function (w) { w.rotation.z = -dist / truck.R * (1 - smooth(span(p, 0, .25))); });
-  dashes.position.x = -(dist % DASH_SPAN) - DASH_SPAN / 2;
-  props.position.x  = -(dist * .92 % PROP_SPAN) - PROP_SPAN / 2;
+  var dist = 300 + p * 120 * (1 - smooth(span(p, 0, .3)));   /* der Zug rollt aus */
+  truck.wheels.forEach(function (w) { w.rotation.z = -dist / truck.R; });
+  rollRoad(dist);
 
   var open = smooth(span(p, .2, .52)) * 1.9199;          /* 110° */
   truck.doors.forEach(function (d, i) { d.rotation.y = (i === 0 ? 1 : -1) * open; });
@@ -1978,13 +2006,31 @@ var CHAPTERS = [
   { el: secGrow,   name: 'grow'   },
   { el: secFloors, name: 'floors' }
 ];
+/* Wie weit ist die klebende Buehne eines Abschnitts aus ihrer Ruhelage?
+   0 = steht oben fest, positiv = kommt von unten, negativ = faehrt nach oben raus. */
+function stageOffset(r) {
+  if (r.top > 0) return r.top;
+  if (r.bottom < innerHeight) return r.bottom - innerHeight;
+  return 0;
+}
+
 function activeChapter() {
-  var mid = innerHeight * .5;
+  var best = null, bestD = 1e9;
   for (var i = 0; i < CHAPTERS.length; i++) {
     var r = CHAPTERS[i].el.getBoundingClientRect();
-    if (r.top <= mid && r.bottom >= mid) return { name: CHAPTERS[i].name, p: prog(CHAPTERS[i].el) };
+    if (r.bottom <= 0 || r.top >= innerHeight) continue;       /* ganz draussen */
+    var off = stageOffset(r);
+    if (Math.abs(off) < bestD) { bestD = Math.abs(off); best = { el: CHAPTERS[i], off: off }; }
   }
-  return null;
+  if (!best) return null;
+  /* Die Leinwand faehrt mit der Buehne mit und blendet dabei weg: sonst
+     steht das 3D-Bild am Fensterrand fest, waehrend der Text schon scrollt. */
+  return {
+    name: best.el.name,
+    p: prog(best.el.el),
+    off: best.off,
+    fade: clamp(1 - Math.abs(best.off) / innerHeight, 0, 1)
+  };
 }
 
 /* Alles wirft und empfaengt Schatten - ausser Himmel und Trefferflaechen */
@@ -2021,11 +2067,12 @@ function frame(ms) {
   var t = RM ? 0 : ms / 1000;
   var a = activeChapter();
 
-  if (!a) {
+  if (!a || a.fade <= .003) {
     if (canvasEl.style.opacity !== '0') { canvasEl.style.opacity = 0; canvasEl.classList.remove('pick'); pickOn = false; }
     return;
   }
-  if (canvasEl.style.opacity !== '1') canvasEl.style.opacity = 1;
+  canvasEl.style.opacity = a.fade.toFixed(3);
+  canvasEl.style.transform = a.off ? 'translate3d(0,' + a.off.toFixed(1) + 'px,0)' : 'none';
 
   gHero.visible  = a.name === 'hero';
   gTruck.visible = a.name === 'truck' || a.name === 'portal';
